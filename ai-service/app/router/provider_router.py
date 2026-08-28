@@ -1,0 +1,70 @@
+"""
+Resolves "give me a working LLM/image/audio/video provider" requests by
+walking a fallback chain and skipping providers that are unhealthy or
+raise ProviderNotConfiguredError / ProviderUnavailableError.
+"""
+import logging
+
+from app.core.exceptions import AIServiceError, ProviderNotConfiguredError, ProviderUnavailableError
+from app.providers.base.llm import LLMMessage, LLMResult
+from app.providers.registry import get_image_provider, get_llm_provider, get_search_provider
+from app.router import health
+from app.router.fallback import chain_for
+
+logger = logging.getLogger(__name__)
+
+
+async def route_chat(messages: list[LLMMessage], preferred_provider: str | None, model: str | None) -> LLMResult:
+    chain = [preferred_provider] if preferred_provider else []
+    chain += [p for p in chain_for("llm") if p != preferred_provider]
+
+    last_error: Exception | None = None
+    for provider_name in chain:
+        if not health.is_healthy(provider_name):
+            continue
+        try:
+            provider = get_llm_provider(provider_name)
+            result = await provider.chat(messages, model=model or _default_model(provider_name))
+            health.record_success(provider_name)
+            return result
+        except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
+            logger.warning("LLM provider '%s' unavailable: %s", provider_name, exc)
+            health.record_failure(provider_name)
+            last_error = exc
+            continue
+
+    raise last_error or AIServiceError("No LLM provider available.", status_code=503, code="no_provider_available")
+
+
+async def route_search(query: str, preferred_provider: str | None, max_results: int = 5):
+    chain = [preferred_provider] if preferred_provider else []
+    chain += [p for p in chain_for("search") if p != preferred_provider]
+
+    last_error: Exception | None = None
+    for provider_name in chain:
+        try:
+            provider = get_search_provider(provider_name)
+            return await provider.search(query, max_results=max_results)
+        except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
+            logger.warning("Search provider '%s' unavailable: %s", provider_name, exc)
+            last_error = exc
+            continue
+
+    raise last_error or AIServiceError("No search provider available.", status_code=503, code="no_provider_available")
+
+
+def _default_model(provider_name: str) -> str:
+    return {
+        "openai": "gpt-4o-mini",
+        "anthropic": "claude-sonnet-5",
+        "gemini": "gemini-2.0-flash",
+        "xai": "grok-3",
+        "mistral": "mistral-large-latest",
+        "deepseek": "deepseek-chat",
+        "qwen": "qwen-max",
+        "cohere": "command-r-plus",
+        "groq": "openai/gpt-oss-20b",
+        "together": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+        "fireworks": "accounts/fireworks/models/llama-v3p3-70b-instruct",
+        "openrouter": "openai/gpt-4o-mini",
+    }.get(provider_name, "gpt-4o-mini")

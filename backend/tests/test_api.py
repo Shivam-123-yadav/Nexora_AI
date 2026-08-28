@@ -1,0 +1,26 @@
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from apps.users.models import User
+
+
+class ApiSmokeTests(APITestCase):
+    """High-level checks that each app's router is wired up under /api/."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="smoke@example.com", password="supersecret1", name="Smoke")
+        self.client.force_authenticate(self.user)
+
+    def test_agents_endpoint_is_public_and_seeded(self):
+        resp = self.client.get(reverse("agent-list"))
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+    def test_billing_balance_endpoint(self):
+        resp = self.client.get(reverse("billing-balance"))
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["credits"], 200)
+
+    def test_notifications_endpoint(self):
+        resp = self.client.get(reverse("notification-list"))
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)

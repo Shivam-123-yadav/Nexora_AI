@@ -1,0 +1,15 @@
+import { apiRequest, type Paginated } from './api'
+import type { ChatMessage, ChatThread } from '@/types'
+
+export const chatService = {
+  listThreads: () => apiRequest<Paginated<ChatThread>>('/chats').then((r) => r.results),
+  createThread: (title?: string) =>
+    apiRequest<ChatThread>('/chats', { method: 'POST', body: JSON.stringify({ title: title ?? 'New chat' }) }),
+  deleteThread: (threadId: string) => apiRequest<void>(`/chats/${threadId}`, { method: 'DELETE' }),
+  getMessages: (threadId: string) => apiRequest<ChatMessage[]>(`/chats/${threadId}/messages`),
+  sendMessage: (threadId: string, content: string, documentId?: string) =>
+    apiRequest<ChatMessage>(`/chats/${threadId}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ content, documentId }),
+    }),
+}

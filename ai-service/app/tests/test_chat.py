@@ -1,0 +1,23 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import get_settings
+from app.main import app
+
+client = TestClient(app)
+
+
+def _auth_headers():
+    settings = get_settings()
+    return {"Authorization": f"Bearer {settings.INTERNAL_API_KEY}"}
+
+
+def test_chat_requires_internal_auth():
+    resp = client.post("/api/v1/chat", json={"thread_id": "t1", "message": "hi"})
+    assert resp.status_code == 401
+
+
+def test_health_check_is_public():
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "ok"

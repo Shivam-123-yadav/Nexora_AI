@@ -1,0 +1,44 @@
+export interface User {
+  id: string
+  name: string
+  email: string
+  plan: 'Free' | 'Pro' | 'Team'
+  credits: number
+  creditLimit: number
+  avatarColor: string
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  agent?: string
+  createdAt: string
+}
+
+export interface ChatThread {
+  id: string
+  title: string
+  updatedAt: string
+  preview: string
+  pinned?: boolean
+}
+
+export interface ProjectSummary {
+  id: string
+  name: string
+  description: string
+  tasksDone: number
+  tasksTotal: number
+  updatedAt: string
+  tag: string
+}
+
+export interface DocumentItem {
+  id: string
+  name: string
+  type: 'PDF' | 'DOCX' | 'CSV' | 'XLSX' | 'TXT'
+  size: string
+  uploadedAt: string
+  status: 'Ready' | 'Processing' | 'Failed'
+}

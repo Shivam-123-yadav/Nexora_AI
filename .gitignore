@@ -1,0 +1,106 @@
+# =========================
+# Environment / Secrets
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# =========================
+# Django
+# =========================
+*.log
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# =========================
+# FastAPI / AI Service
+# =========================
+ai-service/.env
+ai-service/.env.*
+ai-service/venv/
+ai-service/.venv/
+ai-service/__pycache__/
+
+# =========================
+# Backend
+# =========================
+backend/.env
+backend/.env.*
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+
+# =========================
+# Frontend / Node
+# =========================
+frontend/.env
+frontend/.env.*
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# =========================
+# Node
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# =========================
+# IDE / Editor
+# =========================
+.vscode/
+.idea/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# =========================
+# Build / Cache
+# =========================
+*.tmp
+*.temp
+.cache/
+.cache-loader/
+
+# =========================
+# Docker
+# =========================
+*.pid
+
+# =========================
+# Secrets / Certificates
+# =========================
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
