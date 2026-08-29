@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
-import { Sparkles, Plus, ArrowUp, ArrowDown } from 'lucide-react'
+import { Sparkles, ArrowUp, ArrowDown, History, X } from 'lucide-react'
 import ThreadList from '@/components/chat/ThreadList'
 import MessageBubble from '@/components/chat/MessageBubble'
 import Composer from '@/components/chat/Composer'
@@ -15,6 +15,7 @@ export default function Workspace() {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
   const messagesRef = useRef<HTMLDivElement>(null)
 
   const loadThreads = useCallback(async (selectId?: string) => {
@@ -85,6 +86,59 @@ export default function Workspace() {
     }
   }
 
+  const handleTogglePin = (threadId: string) => {
+    setThreads((prev) => prev.map((thread) => (
+      thread.id === threadId ? { ...thread, pinned: !thread.pinned } : thread
+    )))
+  }
+
+  const handleToggleArchive = (threadId: string) => {
+    const target = threads.find((thread) => thread.id === threadId)
+    if (!target) return
+
+    setThreads((prev) => prev.map((thread) => (
+      thread.id === threadId ? { ...thread, archived: !thread.archived } : thread
+    )))
+
+    if (activeId === threadId) {
+      const remaining = threads.filter((thread) => thread.id !== threadId)
+      setActiveId(remaining[0]?.id ?? null)
+      setMessages([])
+    }
+  }
+
+  const handleShareThread = async (threadId: string) => {
+    const thread = threads.find((item) => item.id === threadId)
+    if (!thread) return
+
+    const payload = `${thread.title}\n${thread.preview || 'Shared from Nexora AI'}`
+
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: thread.title,
+          text: payload,
+        })
+        return
+      }
+
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload)
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not share that chat.')
+    }
+  }
+
+  const handleRenameThread = async (threadId: string, title: string) => {
+    try {
+      const updated = await chatService.renameThread(threadId, title)
+      setThreads((prev) => prev.map((thread) => (thread.id === threadId ? { ...thread, ...updated } : thread)))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not rename that chat.')
+    }
+  }
+
   const scrollMessages = (direction: 'top' | 'bottom') => {
     messagesRef.current?.scrollTo({ top: direction === 'top' ? 0 : messagesRef.current.scrollHeight, behavior: 'smooth' })
   }
@@ -128,29 +182,72 @@ export default function Workspace() {
   }
 
   return (
-    <div className="flex">
-      <ThreadList
-        threads={threads}
-        activeId={activeId}
-        onSelect={setActiveId}
-        onDelete={handleDeleteThread}
-        loading={threadsLoading}
-      />
+    <div className="relative flex w-full min-w-0 flex-col lg:flex-row">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2 lg:hidden">
+        <span className="flex items-center gap-2 text-xs text-text-faint">
+          <History size={14} className="text-nova" /> Chat history
+        </span>
+        <button
+          type="button"
+          onClick={() => setMobileHistoryOpen(true)}
+          className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-text hover:bg-white/5"
+        >
+          Open
+        </button>
+      </div>
+      {mobileHistoryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 lg:hidden" onClick={() => setMobileHistoryOpen(false)}>
+          <div
+            className="h-full w-[min(88vw,320px)] border-r border-border bg-ink shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <span className="text-sm font-medium text-text">Chat history</span>
+              <button type="button" onClick={() => setMobileHistoryOpen(false)} aria-label="Close chat history">
+                <X size={17} className="text-text-faint" />
+              </button>
+            </div>
+            <ThreadList
+              threads={threads}
+              activeId={activeId}
+              onSelect={(id) => {
+                setActiveId(id)
+                setMobileHistoryOpen(false)
+              }}
+              onDelete={handleDeleteThread}
+              onRename={handleRenameThread}
+              onTogglePin={handleTogglePin}
+              onToggleArchive={handleToggleArchive}
+              onShare={handleShareThread}
+              onNewThread={handleNewThread}
+              loading={threadsLoading}
+            />
+          </div>
+        </div>
+      )}
+      <div className="hidden lg:block">
+        <ThreadList
+          threads={threads}
+          activeId={activeId}
+          onSelect={setActiveId}
+          onDelete={handleDeleteThread}
+          onRename={handleRenameThread}
+          onTogglePin={handleTogglePin}
+          onToggleArchive={handleToggleArchive}
+          onShare={handleShareThread}
+          onNewThread={handleNewThread}
+          loading={threadsLoading}
+        />
+      </div>
 
-      <div className="flex-1 flex flex-col h-[calc(100vh-4rem)]">
-        <div ref={messagesRef} className="relative flex-1 overflow-y-auto px-4 md:px-6 py-6">
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-5rem)] lg:h-[calc(100vh-4rem)]">
+        <div ref={messagesRef} className="chat-scroll relative flex-1 overflow-y-auto px-4 md:px-6 py-6">
           <div className="mx-auto max-w-3xl space-y-6">
             <div className="flex items-center justify-between gap-2 text-xs text-text-faint">
               <span className="flex items-center gap-2">
                 <Sparkles size={12} className="text-signal" />
                 {activeId ? 'Chatting with Nexora' : 'Start a new conversation'}
               </span>
-              <button
-                onClick={handleNewThread}
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-nova hover:bg-white/5 transition-colors"
-              >
-                <Plus size={12} /> New chat
-              </button>
             </div>
             {error && <p className="text-sm text-ember">{error}</p>}
             {messagesLoading && <p className="text-sm text-text-faint">Loading messages…</p>}
@@ -159,7 +256,7 @@ export default function Workspace() {
             ))}
             {sending && <p className="text-xs text-text-faint">Nexora is thinking…</p>}
           </div>
-          <div className="sticky bottom-2 ml-auto flex w-fit flex-col gap-1 rounded-lg border border-border bg-surface/90 p-1 shadow-lg backdrop-blur">
+          <div className="sticky bottom-2 ml-auto hidden w-fit flex-col gap-1 rounded-lg border border-border bg-surface/90 p-1 shadow-lg backdrop-blur sm:flex lg:flex">
             <button
               type="button"
               onClick={() => scrollMessages('top')}

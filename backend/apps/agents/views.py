@@ -1,5 +1,7 @@
+import httpx
+from django.conf import settings
 from rest_framework import viewsets
-from rest_framework.decorators import action
+from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -32,3 +34,50 @@ class AgentViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         result = run_agent(agent, serializer.validated_data["input"])
         return Response(RunAgentResultSerializer({"result": result}).data)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def execute_code(request):
+    """Proxy code execution requests to the AI service."""
+    import logging
+    
+    logger = logging.getLogger(__name__)
+    code = request.data.get("code", "")
+    language = request.data.get("language", "python")
+
+    if not code:
+        return Response({"output": "", "error": "No code provided"}, status=400)
+
+    try:
+        # Build auth header
+        headers = {}
+        if settings.AI_SERVICE_API_KEY:
+            headers["Authorization"] = f"Bearer {settings.AI_SERVICE_API_KEY}"
+        
+        response = httpx.post(
+            f"{settings.AI_SERVICE_BASE_URL}/api/v1/coding/execute",
+            json={"code": code, "language": language},
+            headers=headers,
+            timeout=15.0,
+        )
+        response.raise_for_status()
+        return Response(response.json())
+    except httpx.ConnectError as e:
+        logger.error(f"AI service connection failed: {e}")
+        return Response(
+            {"output": "", "error": f"AI service unavailable: {str(e)}"}, 
+            status=503
+        )
+    except httpx.HTTPStatusError as e:
+        logger.error(f"AI service error: {e.response.status_code} {e.response.text}")
+        return Response(
+            {"output": "", "error": f"AI service error: {e.response.status_code}"}, 
+            status=e.response.status_code
+        )
+    except Exception as e:
+        logger.error(f"Code execution error: {e}")
+        return Response(
+            {"output": "", "error": f"Execution error: {str(e)}"}, 
+            status=500
+        )

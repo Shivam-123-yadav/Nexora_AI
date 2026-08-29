@@ -27,6 +27,20 @@ export default function Research() {
     }
   }
 
+  const handleExport = () => {
+    if (!report) return
+
+    const blob = new Blob([report], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `nexora-research-${Date.now()}.txt`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-5 md:px-8 py-8">
       <PageHeader
@@ -54,7 +68,11 @@ export default function Research() {
       <Card className="p-6">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-display text-base font-semibold text-text">Report</h3>
-          {report && <Button variant="secondary" size="sm" icon={<FileDown size={14} />}>Export</Button>}
+          {report && (
+            <Button type="button" variant="secondary" size="sm" icon={<FileDown size={14} />} onClick={handleExport}>
+              Export
+            </Button>
+          )}
         </div>
         {loading && <p className="text-sm text-text-faint">Running research…</p>}
         {!loading && !report && <p className="text-sm text-text-faint">Ask a question above to generate a report.</p>}

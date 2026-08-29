@@ -16,7 +16,7 @@ export default function Composer({ onSend }: { onSend: (text: string, documentId
   }
 
   return (
-    <div className="border-t border-border bg-void/90 backdrop-blur px-4 md:px-6 py-4">
+    <div className="border-t border-border bg-void/90 backdrop-blur px-3 sm:px-4 md:px-6 py-3 sm:py-4">
       <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-surface focus-within:border-nova/50 transition-colors">
         <textarea
           value={value}
@@ -31,7 +31,7 @@ export default function Composer({ onSend }: { onSend: (text: string, documentId
           placeholder="Ask Nexora to research, write, code, or design something…"
           className="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm text-text placeholder:text-text-faint focus:outline-none"
         />
-        <div className="flex items-center justify-between px-3 pb-2.5">
+        <div className="flex items-center justify-between gap-2 px-2 sm:px-3 pb-2.5">
           <div className="flex items-center gap-1">
             <UploadButton onUploaded={setDocument} onRemoved={() => setDocument(null)} />
             <ModelSelector />

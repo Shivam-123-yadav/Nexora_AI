@@ -6,7 +6,7 @@ import { primaryNav, studioNav, buildNav, accountNav, type NavItem } from '@/con
 import { useAppStore } from '@/app/store'
 import { useAuth } from '@/contexts/AuthContext'
 
-function NavGroup({ label, items, collapsed }: { label: string; items: NavItem[]; collapsed: boolean }) {
+function NavGroup({ label, items, collapsed, onNavigate }: { label: string; items: NavItem[]; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <div className="mb-5">
       {!collapsed && (
@@ -20,6 +20,7 @@ function NavGroup({ label, items, collapsed }: { label: string; items: NavItem[]
             key={item.to}
             to={item.to}
             end={item.to === '/app'}
+            onClick={onNavigate}
             className={({ isActive }) =>
               clsx(
                 'group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
@@ -43,7 +44,7 @@ function NavGroup({ label, items, collapsed }: { label: string; items: NavItem[]
   )
 }
 
-export default function Sidebar() {
+export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileOpen?: boolean; onMobileClose?: () => void }) {
   const { sidebarCollapsed, toggleSidebar } = useAppStore()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -58,8 +59,10 @@ export default function Sidebar() {
   return (
     <aside
       className={clsx(
-        'hidden md:flex flex-col shrink-0 border-r border-border bg-ink h-screen sticky top-0 transition-all duration-200',
-        sidebarCollapsed ? 'w-[76px]' : 'w-[248px]',
+        'flex flex-col shrink-0 border-r border-border bg-ink h-screen sticky top-0 transition-all duration-200',
+        'fixed inset-y-0 left-0 z-40 w-[248px] md:relative md:z-auto md:w-auto',
+        mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0',
+        sidebarCollapsed ? 'md:w-[76px]' : 'md:w-[248px]',
       )}
     >
       <div className="flex items-center justify-between px-4 h-16 border-b border-border">
@@ -75,10 +78,10 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 pt-5">
-        <NavGroup label="Workspace" items={primaryNav} collapsed={sidebarCollapsed} />
-        <NavGroup label="Studio" items={studioNav} collapsed={sidebarCollapsed} />
-        <NavGroup label="Build" items={buildNav} collapsed={sidebarCollapsed} />
-        <NavGroup label="Account" items={accountNav} collapsed={sidebarCollapsed} />
+        <NavGroup label="Workspace" items={primaryNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
+        <NavGroup label="Studio" items={studioNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
+        <NavGroup label="Build" items={buildNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
+        <NavGroup label="Account" items={accountNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
       </nav>
 
       <div className="border-t border-border p-3">

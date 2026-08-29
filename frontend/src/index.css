@@ -30,6 +30,12 @@
 
 html { scroll-behavior: smooth; }
 
+html, body, #root {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+
 body {
   background-color: var(--color-void);
   color: var(--color-text);
@@ -39,10 +45,31 @@ body {
 
 ::selection { background: var(--color-nova); color: white; }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #2a2b3a; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #3a3b4d; }
+.chat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(124, 92, 252, 0.8) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(124, 92, 252, 0.95), rgba(51, 230, 200, 0.8));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(142, 113, 255, 0.95), rgba(51, 230, 200, 0.9));
+}
 
 .bg-grid {
   background-image:
@@ -73,6 +100,51 @@ body {
 
 @keyframes dash { to { stroke-dashoffset: 0; } }
 .animate-dash { stroke-dasharray: 6 6; stroke-dashoffset: 240; animation: dash 8s linear infinite; }
+
+@media (max-width: 767px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  #root {
+    width: 100%;
+  }
+
+  .mobile-app-shell {
+    display: block !important;
+  }
+
+  .mobile-app-shell > :first-child {
+    position: fixed !important;
+    z-index: 40;
+  }
+
+  .mobile-app-shell > :last-child {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .mobile-page-shell {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .mx-auto,
+  .mx-auto.max-w-7xl,
+  .mx-auto.max-w-6xl,
+  .mx-auto.max-w-5xl,
+  .mx-auto.max-w-4xl,
+  .mx-auto.max-w-3xl {
+    max-width: none !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  [class*='max-w-'] {
+    max-width: none !important;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }

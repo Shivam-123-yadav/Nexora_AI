@@ -1,20 +1,49 @@
-import { Search, Bell, Sparkles } from 'lucide-react'
+import { Search, Bell, Sparkles, Menu } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 
-export default function Topbar({ title, subtitle }: { title: string; subtitle?: string }) {
+export default function Topbar({
+  title,
+  subtitle,
+  onMenu,
+  searchValue,
+  onSearchChange,
+}: {
+  title: string
+  subtitle?: string
+  onMenu?: () => void
+  searchValue?: string
+  onSearchChange?: (value: string) => void
+}) {
   const { user } = useAuth()
   if (!user) return null
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-border bg-void/85 backdrop-blur px-5 md:px-8">
-      <div className="min-w-0">
-        <h1 className="font-display text-[1.05rem] font-semibold text-text truncate">{title}</h1>
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-void/85 backdrop-blur px-3 sm:px-5 md:px-8">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center min-w-0">
+          <button
+            type="button"
+            onClick={onMenu}
+            className="mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-text-faint hover:bg-white/5 hover:text-text md:hidden"
+            aria-label="Open navigation"
+          >
+            <Menu size={18} />
+          </button>
+          <h1 className="font-display text-[1.05rem] font-semibold text-text truncate">{title}</h1>
+        </div>
         {subtitle && <p className="text-xs text-text-faint truncate">{subtitle}</p>}
       </div>
 
-      <div className="hidden lg:flex flex-1 max-w-md items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-faint">
+      <div className="hidden xl:flex flex-1 max-w-md items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-sm text-text-faint">
         <Search size={15} />
-        <span>Search projects, chats, docs…</span>
+        <input
+          type="search"
+          value={searchValue ?? ''}
+          onChange={(event) => onSearchChange?.(event.target.value)}
+          placeholder="Search projects, chats, docs…"
+          aria-label="Search"
+          className="w-full border-0 bg-transparent text-sm text-text placeholder:text-text-faint focus:outline-none"
+        />
         <kbd className="ml-auto rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[0.65rem] text-text-faint">
           ⌘K
         </kbd>

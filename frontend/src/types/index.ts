@@ -22,6 +22,7 @@ export interface ChatThread {
   updatedAt: string
   preview: string
   pinned?: boolean
+  archived?: boolean
 }
 
 export interface ProjectSummary {

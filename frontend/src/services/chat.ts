@@ -5,6 +5,11 @@ export const chatService = {
   listThreads: () => apiRequest<Paginated<ChatThread>>('/chats').then((r) => r.results),
   createThread: (title?: string) =>
     apiRequest<ChatThread>('/chats', { method: 'POST', body: JSON.stringify({ title: title ?? 'New chat' }) }),
+  renameThread: (threadId: string, title: string) =>
+    apiRequest<ChatThread>(`/chats/${threadId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title: title.trim() || 'New chat' }),
+    }),
   deleteThread: (threadId: string) => apiRequest<void>(`/chats/${threadId}`, { method: 'DELETE' }),
   getMessages: (threadId: string) => apiRequest<ChatMessage[]>(`/chats/${threadId}/messages`),
   sendMessage: (threadId: string, content: string, documentId?: string) =>

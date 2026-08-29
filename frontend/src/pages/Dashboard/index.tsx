@@ -52,7 +52,7 @@ export default function Dashboard() {
     .slice(0, 4)
 
   return (
-    <div className="mx-auto max-w-7xl px-5 md:px-8 py-8 space-y-8">
+    <div className="w-full max-w-none px-4 py-6 sm:px-5 md:px-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="font-display text-xl font-semibold text-text">Good to see you, {user.name.split(' ')[0]}</h2>
@@ -71,14 +71,14 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2 p-6">
-          <div className="flex items-center justify-between mb-5">
+        <Card className="p-4 sm:p-6 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between gap-2 sm:mb-5">
             <h3 className="font-display text-base font-semibold text-text">Recent chats</h3>
             <Link to="/app/workspace" className="text-xs text-nova hover:underline flex items-center gap-1">
               View all <ArrowUpRight size={12} />
             </Link>
           </div>
-          <div className="space-y-1">
+          <div className="space-y-2">
             {recentThreads.length === 0 && !loading && (
               <p className="text-sm text-text-faint px-3 py-6 text-center">No conversations yet — start one from the workspace.</p>
             )}
@@ -86,41 +86,41 @@ export default function Dashboard() {
               <Link
                 to="/app/workspace"
                 key={t.id}
-                className="flex items-center justify-between gap-4 rounded-xl px-3 py-3 hover:bg-white/5 transition-colors"
+                className="flex items-center justify-between gap-3 rounded-xl px-3 py-3 hover:bg-white/5 transition-colors"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="text-sm text-text truncate">{t.title}</p>
                   <p className="text-xs text-text-faint mt-1 truncate">{t.preview || 'No messages yet'}</p>
                 </div>
-                <Badge tone={t.pinned ? 'signal' : 'default'}>{t.pinned ? 'Pinned' : 'Chat'}</Badge>
+                <Badge tone={t.pinned ? 'signal' : 'default'} className="shrink-0">{t.pinned ? 'Pinned' : 'Chat'}</Badge>
               </Link>
             ))}
           </div>
         </Card>
 
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-5">
+        <Card className="p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2 sm:mb-5">
             <h3 className="font-display text-base font-semibold text-text">Active projects</h3>
             <Link to="/app/projects" className="text-xs text-nova hover:underline flex items-center gap-1">
               View all <ArrowUpRight size={12} />
             </Link>
           </div>
-          <div className="space-y-5">
+          <div className="space-y-4 sm:space-y-5">
             {projects.length === 0 && !loading && (
               <p className="text-sm text-text-faint text-center py-4">No projects yet.</p>
             )}
             {projects.slice(0, 4).map((p) => {
               const progress = p.tasksTotal > 0 ? Math.round((p.tasksDone / p.tasksTotal) * 100) : 0
               return (
-                <div key={p.id}>
-                  <div className="flex items-center justify-between text-sm mb-1.5">
-                    <span className="text-text">{p.name}</span>
-                    <span className="text-text-faint text-xs">{progress}%</span>
+                <div key={p.id} className="rounded-xl border border-border/60 bg-surface/40 p-2.5 sm:p-3">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-sm">
+                    <span className="text-text truncate">{p.name}</span>
+                    <span className="text-text-faint text-xs shrink-0">{progress}%</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
                     <div className="h-full rounded-full bg-gradient-to-r from-nova to-signal" style={{ width: `${progress}%` }} />
                   </div>
-                  <span className="text-[0.65rem] text-text-faint">{p.tag}</span>
+                  <span className="mt-2 block text-[0.65rem] text-text-faint">{p.tag}</span>
                 </div>
               )
             })}

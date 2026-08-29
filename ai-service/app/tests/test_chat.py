@@ -21,3 +21,14 @@ def test_health_check_is_public():
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "ok"
+
+
+def test_javascript_execution_is_supported():
+    resp = client.post(
+        "/api/v1/coding/execute",
+        json={"code": "console.log('hello from js')", "language": "javascript"},
+        headers=_auth_headers(),
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["output"].strip() == "hello from js"
+    assert resp.json()["error"] is None
