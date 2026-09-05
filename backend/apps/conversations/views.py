@@ -2,6 +2,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from django.utils import timezone
 
 from .models import ChatThread
 from .serializers import ChatMessageSerializer, ChatThreadSerializer, SendMessageSerializer
@@ -20,10 +21,30 @@ class ChatThreadViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return ChatThread.objects.filter(user=self.request.user)
+        # Only return non-deleted chats
+        return ChatThread.objects.filter(user=self.request.user, is_deleted=False)
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        """Soft delete: mark as deleted instead of actually removing from database."""
+        instance = self.get_object()
+        instance.is_deleted = True
+        instance.deleted_at = timezone.now()
+        instance.save()
+        return Response(status=204)
+
+    @action(detail=True, methods=["post"], url_path="restore")
+    def restore(self, request, pk=None):
+        """Restore a soft-deleted chat."""
+        thread = self.get_object()
+        if not thread.is_deleted:
+            return Response({"detail": "Chat is not deleted"}, status=400)
+        thread.is_deleted = False
+        thread.deleted_at = None
+        thread.save()
+        return Response(ChatThreadSerializer(thread).data)
 
     @action(detail=True, methods=["get", "post"], url_path="messages")
     def messages(self, request, pk=None):

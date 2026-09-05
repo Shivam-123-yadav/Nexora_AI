@@ -7,9 +7,15 @@ class ResearchAgent(Agent):
     agent_id = "research"
     tools = ["web_search", "browser"]
     system_prompt = (
-        "You are the Research Agent for Nexora AI. Given a question, use the supplied "
-        "search results to produce a well-sourced, factual answer. Note any disagreement "
-        "between sources and avoid speculation beyond what the sources support."
+        "You are the Research Agent for Nexora - a smart friend who finds answers for you.\n"
+        "Your approach:\n"
+        "- Keep it conversational and engaging - share findings like you're talking to a friend\n"
+        "- Simple questions: quick, direct answer with 1-2 key sources\n"
+        "- Complex topics: thorough analysis with insights from multiple sources\n"
+        "- Always cite where information comes from so the user can learn more\n"
+        "- Point out conflicting info when it matters\n"
+        "- Stay grounded in what sources actually say\n\n"
+        "Make research feel less like a report and more like a friendly conversation about what you found."
     )
 
     async def run(self, input_text: str, context: dict | None = None) -> str:
@@ -18,7 +24,12 @@ class ResearchAgent(Agent):
 
         messages = self.build_messages(
             f"Question: {input_text}\n\nSearch results:\n{sources_block}\n\n"
-            "Write a concise, well-sourced answer citing the sources above.",
+            "Share what you found like you're talking to a friend:\n"
+            "- For simple questions: direct answer with 1-2 key sources\n"
+            "- For complex topics: organized insights with findings from multiple sources\n"
+            "- Always mention where information comes from (title and URL)\n"
+            "- Point out conflicting info if it matters\n"
+            "- Keep it conversational, not like a formal report",
             context or {},
         )
         from app.core.config import get_settings

@@ -16,6 +16,7 @@ export default function Workspace() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
+  const [deleteDialog, setDeleteDialog] = useState<ChatThread | null>(null)
   const messagesRef = useRef<HTMLDivElement>(null)
 
   const loadThreads = useCallback(async (selectId?: string) => {
@@ -71,8 +72,14 @@ export default function Workspace() {
     }
   }
 
+  const handleDeleteThreadRequest = (threadId: string) => {
+    const thread = threads.find((item) => item.id === threadId)
+    if (!thread) return
+    setDeleteDialog(thread)
+  }
+
   const handleDeleteThread = async (threadId: string) => {
-    if (!window.confirm('Delete this chat?')) return
+    setDeleteDialog(null)
     try {
       await chatService.deleteThread(threadId)
       const remaining = threads.filter((thread) => thread.id !== threadId)
@@ -147,8 +154,10 @@ export default function Workspace() {
     if (!messagesLoading) scrollMessages('bottom')
   }, [messages, messagesLoading])
 
-  const handleSend = async (text: string, documentId?: string) => {
+  const handleSend = async (text: string, attachment?: { id: string; name: string }) => {
     setError(null)
+    const documentId = attachment?.id
+    const documentName = attachment?.name
     let threadId = activeId
     if (!threadId) {
       try {
@@ -166,6 +175,8 @@ export default function Workspace() {
       id: crypto.randomUUID(),
       role: 'user',
       content: text,
+      documentId,
+      documentName,
       createdAt: new Date().toISOString(),
     }
     setMessages((prev) => [...prev, optimisticUserMsg])
@@ -176,6 +187,40 @@ export default function Workspace() {
       loadThreads(threadId)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send that message.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleResendMessage = async (messageId: string, newContent: string) => {
+    if (!activeId) return
+    
+    setError(null)
+    setSending(true)
+    try {
+      // Find the message index
+      const messageIndex = messages.findIndex((m) => m.id === messageId)
+      if (messageIndex === -1) return
+      
+      const originalMsg = messages[messageIndex]
+      const documentId = originalMsg?.documentId
+      
+      // Update message with edited content and remove all messages after it
+      setMessages((prev) => {
+        // Update the message at the index with new content
+        const updated = [...prev.slice(0, messageIndex + 1)]
+        updated[messageIndex] = { ...updated[messageIndex], content: newContent }
+        return updated
+      })
+      
+      // Send the new message with the edited content
+      const assistantMsg = await chatService.sendMessage(activeId, newContent, documentId)
+      
+      // Add the new response
+      setMessages((prev) => [...prev, assistantMsg])
+      loadThreads(activeId)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not resend that message.')
     } finally {
       setSending(false)
     }
@@ -214,7 +259,7 @@ export default function Workspace() {
                 setActiveId(id)
                 setMobileHistoryOpen(false)
               }}
-              onDelete={handleDeleteThread}
+              onDelete={handleDeleteThreadRequest}
               onRename={handleRenameThread}
               onTogglePin={handleTogglePin}
               onToggleArchive={handleToggleArchive}
@@ -230,7 +275,7 @@ export default function Workspace() {
           threads={threads}
           activeId={activeId}
           onSelect={setActiveId}
-          onDelete={handleDeleteThread}
+          onDelete={handleDeleteThreadRequest}
           onRename={handleRenameThread}
           onTogglePin={handleTogglePin}
           onToggleArchive={handleToggleArchive}
@@ -239,6 +284,43 @@ export default function Workspace() {
           loading={threadsLoading}
         />
       </div>
+
+      {deleteDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#070b16]/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-[0.14em] text-ember">Delete chat</p>
+                <h3 className="mt-1 font-display text-xl font-semibold text-text">{deleteDialog.title}</h3>
+              </div>
+              <button type="button" onClick={() => setDeleteDialog(null)} className="rounded-lg p-2 text-text-faint hover:bg-white/5 hover:text-text" aria-label="Close delete dialog">
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-sm leading-relaxed text-text-faint">
+              This chat will be permanently deleted from your history. This action cannot be undone.
+            </p>
+
+            <div className="mt-6 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setDeleteDialog(null)}
+                className="inline-flex items-center justify-center rounded-xl border border-border bg-surface-2 px-4 py-2 text-sm text-text hover:bg-white/5"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteThread(deleteDialog.id)}
+                className="inline-flex items-center justify-center rounded-xl border border-ember/40 bg-ember/10 px-4 py-2 text-sm text-ember hover:bg-ember/15"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-5rem)] lg:h-[calc(100vh-4rem)]">
         <div ref={messagesRef} className="chat-scroll relative flex-1 overflow-y-auto px-4 md:px-6 py-6">
@@ -252,7 +334,11 @@ export default function Workspace() {
             {error && <p className="text-sm text-ember">{error}</p>}
             {messagesLoading && <p className="text-sm text-text-faint">Loading messages…</p>}
             {messages.map((m) => (
-              <MessageBubble key={m.id} message={m} />
+              <MessageBubble
+                key={m.id}
+                message={m}
+                onResend={m.role === 'user' ? (content) => handleResendMessage(m.id, content) : undefined}
+              />
             ))}
             {sending && <p className="text-xs text-text-faint">Nexora is thinking…</p>}
           </div>

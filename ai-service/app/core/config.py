@@ -66,8 +66,8 @@ class Settings(BaseSettings):
     JINA_API_KEY: str = ""
 
     # Default routing
-    DEFAULT_LLM_PROVIDER: str = "openai"
-    DEFAULT_LLM_MODEL: str = "gpt-4o-mini"
+    DEFAULT_LLM_PROVIDER: str = "gemini"
+    DEFAULT_LLM_MODEL: str = "gemini-2.0-flash"
     DEFAULT_IMAGE_PROVIDER: str = "openai"
     DEFAULT_AUDIO_PROVIDER: str = "openai"
     DEFAULT_VIDEO_PROVIDER: str = "replicate"

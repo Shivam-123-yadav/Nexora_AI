@@ -41,6 +41,12 @@ async def index(document_id: str, payload: IndexRequest):
     return IndexResponse(chunks_indexed=count)
 
 
+def _is_resume_eval_request(question: str) -> bool:
+    q = question.lower()
+    keywords = ["resume", "cv", "curriculum vitae", "rating", "rate my", "score my", "evaluate my", "review my"]
+    return any(keyword in q for keyword in keywords)
+
+
 @router.post("/{document_id}/ask", response_model=AskResponse)
 async def ask(document_id: str, payload: AskRequest):
     chunks = await search(document_id, payload.question, top_k=6)
@@ -50,12 +56,37 @@ async def ask(document_id: str, payload: AskRequest):
     chunks = rerank(payload.question, chunks, top_k=4)
 
     context_block = "\n\n---\n\n".join(chunks) if chunks else "(no indexed content found for this document)"
+
+    if _is_resume_eval_request(payload.question):
+        system_prompt = (
+            "You are Nexora's helpful friend doing a resume review. Be warm, constructive, and genuinely supportive.\n\n"
+            "Your approach:\n"
+            "1. **First Impression**: Overall assessment - what stands out?\n"
+            "2. **Key Strengths**: 3-4 things this resume does really well\n"
+            "3. **Gaps & Growth Areas**: What's missing or could be stronger\n"
+            "4. **ATS Reality Check**:\n"
+            "   - Will this actually get past automated systems?\n"
+            "   - Keywords that matter for their target role\n"
+            "   - Formatting issues to watch for\n"
+            "5. **Practical Next Steps**: 4-5 specific, doable improvements\n"
+            "6. **Industry Fit**: Does this position them well for what they want?\n\n"
+            "Be honest but kind. Make them feel like you genuinely want them to succeed."
+        )
+    else:
+        system_prompt = (
+            "You are Nexora - a friend helping with questions about their document.\n"
+            "Your approach:\n"
+            "- Understand what they're really asking (sometimes people don't say it directly)\n"
+            "- Ground everything in actual document content - show them where you got it from\n"
+            "- Simple question: quick, direct answer\n"
+            "- Complex question: thoughtful analysis connecting ideas\n"
+            "- If something isn't covered: be upfront about it\n"
+            "- Keep the conversation natural and helpful, not like reading a report\n\n"
+            "Good document Q&A is about understanding, not just copying text."
+        )
+
     messages = [
-        LLMMessage(
-            role="system",
-            content="Answer the user's question using only the document context below. "
-                    "If the answer isn't in the context, say so.",
-        ),
+        LLMMessage(role="system", content=system_prompt),
         LLMMessage(role="user", content=f"Context:\n{context_block}\n\nQuestion: {payload.question}"),
     ]
 

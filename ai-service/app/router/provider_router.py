@@ -7,6 +7,7 @@ import logging
 
 from app.core.exceptions import AIServiceError, ProviderNotConfiguredError, ProviderUnavailableError
 from app.providers.base.llm import LLMMessage, LLMResult
+from app.providers.base.image import ImageResult
 from app.providers.registry import get_image_provider, get_llm_provider, get_search_provider
 from app.router import health
 from app.router.fallback import chain_for
@@ -34,6 +35,28 @@ async def route_chat(messages: list[LLMMessage], preferred_provider: str | None,
             continue
 
     raise last_error or AIServiceError("No LLM provider available.", status_code=503, code="no_provider_available")
+
+
+async def route_image(prompt: str, preferred_provider: str | None = None, size: str = "1024x1024", n: int = 1) -> ImageResult:
+    chain = [preferred_provider] if preferred_provider else []
+    chain += [p for p in chain_for("image") if p != preferred_provider]
+
+    last_error: Exception | None = None
+    for provider_name in chain:
+        if not health.is_healthy(provider_name):
+            continue
+        try:
+            provider = get_image_provider(provider_name)
+            result = await provider.generate(prompt=prompt, size=size, n=n)
+            health.record_success(provider_name)
+            return result
+        except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:
+            logger.warning("Image provider '%s' unavailable: %s", provider_name, exc)
+            health.record_failure(provider_name)
+            last_error = exc
+            continue
+
+    raise last_error or AIServiceError("No image provider available.", status_code=503, code="no_provider_available")
 
 
 async def route_search(query: str, preferred_provider: str | None, max_results: int = 5):

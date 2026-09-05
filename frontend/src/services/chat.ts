@@ -11,6 +11,7 @@ export const chatService = {
       body: JSON.stringify({ title: title.trim() || 'New chat' }),
     }),
   deleteThread: (threadId: string) => apiRequest<void>(`/chats/${threadId}`, { method: 'DELETE' }),
+  restoreThread: (threadId: string) => apiRequest<ChatThread>(`/chats/${threadId}/restore`, { method: 'POST' }),
   getMessages: (threadId: string) => apiRequest<ChatMessage[]>(`/chats/${threadId}/messages`),
   sendMessage: (threadId: string, content: string, documentId?: string) =>
     apiRequest<ChatMessage>(`/chats/${threadId}/messages`, {

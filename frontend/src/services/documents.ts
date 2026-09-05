@@ -8,6 +8,10 @@ export const documentsService = {
     form.append('file', file)
     return apiRequest<DocumentItem>('/documents', { method: 'POST', body: form })
   },
+  remove: (documentId: string) =>
+    apiRequest<void>(`/documents/${documentId}`, {
+      method: 'DELETE',
+    }),
   askQuestion: (documentId: string, question: string) =>
     apiRequest<{ answer: string }>(`/documents/${documentId}/ask`, { method: 'POST', body: JSON.stringify({ question }) }),
 }

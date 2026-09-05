@@ -9,7 +9,7 @@ LLM_FALLBACK_CHAIN: list[str] = [
     "openai", "anthropic", "gemini", "xai", "mistral", "deepseek",
     "qwen", "cohere", "groq", "together", "fireworks", "openrouter",
 ]
-IMAGE_FALLBACK_CHAIN: list[str] = ["openai", "google", "flux", "stability", "replicate", "fal", "leonardo"]
+IMAGE_FALLBACK_CHAIN: list[str] = ["openai", "google", "stability", "flux", "replicate", "fal", "leonardo"]
 AUDIO_FALLBACK_CHAIN: list[str] = ["openai", "elevenlabs", "deepgram", "assemblyai", "murf", "google"]
 VIDEO_FALLBACK_CHAIN: list[str] = ["veo", "runway", "luma", "kling", "replicate", "fal"]
 SEARCH_FALLBACK_CHAIN: list[str] = ["tavily", "exa", "brave", "serpapi"]

@@ -23,27 +23,50 @@ def request_ai_reply(thread: ChatThread, content: str, document: Document | None
     Calls the FastAPI ai-service's orchestrator (`/chat`) to generate a reply.
     Falls back to a canned response if the service is unreachable, so the
     Django API stays usable during local development without ai-service running.
+
+    When a document is attached, we fire off an index request without blocking,
+    allowing the ask endpoint to handle indexing and content retrieval efficiently.
     """
     try:
         if document:
+            file_url = (
+                f"{settings.DOCUMENT_MEDIA_BASE_URL.rstrip('/')}{document.file.url}"
+                if document.file
+                else None
+            )
+            # Fire off indexing in the background without blocking the response
+            if file_url and document.type:
+                try:
+                    index_url = f"{settings.AI_SERVICE_BASE_URL}/api/v1/documents/{document.id}/index"
+                    # Use short timeout for background indexing - don't wait for completion
+                    httpx.post(
+                        index_url,
+                        json={"file_url": file_url, "file_type": document.type},
+                        headers={"Authorization": f"Bearer {settings.AI_SERVICE_API_KEY}"},
+                        timeout=3.0,  # Quick fire-and-forget
+                    )
+                except Exception as exc:
+                    # Non-blocking, so just debug log
+                    logger.debug("background indexing for %s: %s", document.id, exc)
+
             url = f"{settings.AI_SERVICE_BASE_URL}/api/v1/documents/{document.id}/ask"
             payload = {
                 "question": content,
-                "file_url": (
-                    f"{settings.DOCUMENT_MEDIA_BASE_URL.rstrip('/')}{document.file.url}"
-                    if document.file
-                    else None
-                ),
+                "file_url": file_url,
                 "file_type": document.type,
             }
+            # Ask endpoint handles the indexing and retrieval
+            timeout = 30.0
         else:
             url = f"{settings.AI_SERVICE_BASE_URL}/api/v1/chat"
             payload = {"thread_id": str(thread.id), "message": content}
+            timeout = 30.0
+            
         response = httpx.post(
             url,
             json=payload,
             headers={"Authorization": f"Bearer {settings.AI_SERVICE_API_KEY}"},
-            timeout=120.0 if document else 30.0,
+            timeout=timeout,
         )
         response.raise_for_status()
         body = response.json()

@@ -13,6 +13,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
   agent?: string
+  documentId?: string
+  documentName?: string
   createdAt: string
 }
 
