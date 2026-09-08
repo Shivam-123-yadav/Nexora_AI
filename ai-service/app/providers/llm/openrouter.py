@@ -17,7 +17,11 @@ class OpenRouterProvider(BaseLLMProvider):
         if not settings.OPENROUTER_API_KEY:
             raise ProviderNotConfiguredError("OPENROUTER_API_KEY is not set.")
 
-        payload = {"model": model, "messages": [{"role": m.role, "content": m.content} for m in messages]}
+        payload = {
+            "model": model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "max_tokens": kwargs.get("max_tokens", 8192),
+        }
         headers = {
             "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
             "HTTP-Referer": "https://nexora.ai",

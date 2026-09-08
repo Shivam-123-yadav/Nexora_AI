@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp, Paperclip, Sparkles } from 'lucide-react'
 import ModelSelector from '@/components/model-selector/ModelSelector'
 import UploadButton from '@/components/upload/UploadButton'
 import type { DocumentItem } from '@/types'
@@ -28,9 +28,15 @@ export default function Composer({
     onSend(messageText, attachment)
   }
 
+  const handleInput = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setValue(event.target.value)
+    event.target.style.height = 'auto'
+    event.target.style.height = `${Math.min(event.target.scrollHeight, 144)}px`
+  }
+
   return (
-    <div className="border-t border-border bg-void/90 backdrop-blur px-3 sm:px-4 md:px-6 py-3 sm:py-4">
-      <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-surface focus-within:border-nova/50 transition-colors">
+    <div className="border-t border-border bg-void/90 px-3 py-3 backdrop-blur sm:px-4 sm:py-4 md:px-6">
+      <div className="mx-auto max-w-3xl rounded-[22px] border border-border bg-surface/95 shadow-[0_16px_45px_rgba(0,0,0,0.2)] transition-colors focus-within:border-nova/55 focus-within:shadow-[0_16px_45px_rgba(124,92,252,0.12)]">
         {document && (
           <div className="px-3 pt-3">
             <div className="flex max-w-[420px] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#2c2c2c] px-3 py-2 text-white shadow-sm">
@@ -56,7 +62,7 @@ export default function Composer({
         )}
         <textarea
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={handleInput}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
@@ -65,25 +71,28 @@ export default function Composer({
           }}
           rows={1}
           placeholder="Ask Nexora to research, write, code, or design something…"
-          className="w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-sm text-text placeholder:text-text-faint focus:outline-none"
+          className="max-h-36 min-h-11 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-2 text-sm leading-6 text-text placeholder:text-text-faint focus:outline-none"
         />
         <div className="flex items-center justify-between gap-2 px-2 sm:px-3 pb-2.5">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <UploadButton key={uploadKey} onUploaded={setDocument} onRemoved={() => setDocument(null)} />
             <ModelSelector />
+            <span className="hidden items-center gap-1 text-[0.65rem] text-text-faint sm:flex">
+              <Sparkles size={11} className="text-signal" /> Nexora is ready
+            </span>
           </div>
           <button
             onClick={submit}
             disabled={!value.trim()}
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-nova text-white disabled:opacity-40 hover:bg-nova-dim transition-colors"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-nova text-white shadow-[0_6px_18px_rgba(124,92,252,0.3)] transition-all hover:-translate-y-0.5 hover:bg-nova-dim hover:shadow-[0_8px_22px_rgba(124,92,252,0.42)] disabled:cursor-not-allowed disabled:opacity-35 disabled:shadow-none"
             aria-label="Send message"
           >
             <ArrowUp size={16} />
           </button>
         </div>
       </div>
-      <p className="mx-auto max-w-3xl mt-2 text-center text-[0.68rem] text-text-faint">
-        Nexora can make mistakes. Verify important results.
+      <p className="mx-auto mt-2 flex max-w-3xl items-center justify-center gap-1.5 text-center text-[0.65rem] text-text-faint">
+        <Paperclip size={10} /> Attach files or press Enter to send
       </p>
     </div>
   )

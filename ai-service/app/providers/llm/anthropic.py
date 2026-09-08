@@ -23,7 +23,7 @@ class AnthropicProvider(BaseLLMProvider):
             "model": model,
             "system": system_prompt or None,
             "messages": turns,
-            "max_tokens": kwargs.get("max_tokens", 2048),
+            "max_tokens": kwargs.get("max_tokens", 8192),
         }
         headers = {
             "x-api-key": settings.ANTHROPIC_API_KEY,

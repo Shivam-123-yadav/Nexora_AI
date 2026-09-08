@@ -24,7 +24,8 @@ class FalProvider(BaseImageProvider):
                 resp = await client.post(endpoint, json=payload, headers=headers)
                 resp.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderUnavailableError(f"fal.ai request failed: {exc}") from exc
+                detail = resp.text[:300] if "resp" in locals() else "no response"
+                raise ProviderUnavailableError(f"fal.ai request failed: {exc}; provider says: {detail}") from exc
 
         data = resp.json()
         urls = [img.get("url") for img in data.get("images", [])]

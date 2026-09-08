@@ -6,7 +6,7 @@ from app.providers.base.image import BaseImageProvider, ImageResult
 
 
 class GoogleImageProvider(BaseImageProvider):
-    """Google Imagen via the Gemini API."""
+    """Google Gemini native image generation."""
 
     name = "google"
 
@@ -15,9 +15,12 @@ class GoogleImageProvider(BaseImageProvider):
         if not settings.GEMINI_API_KEY:
             raise ProviderNotConfiguredError("GEMINI_API_KEY is not set.")
 
-        model = kwargs.get("model", "imagen-3.0-generate-002")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:predict"
-        payload = {"instances": [{"prompt": prompt}], "parameters": {"sampleCount": n}}
+        model = kwargs.get("model", "gemini-2.5-flash-image")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"]},
+        }
         params = {"key": settings.GEMINI_API_KEY}
 
         async with httpx.AsyncClient(timeout=120.0) as client:
@@ -28,5 +31,10 @@ class GoogleImageProvider(BaseImageProvider):
                 raise ProviderUnavailableError(f"Google Imagen request failed: {exc}") from exc
 
         data = resp.json()
-        urls = [f"data:image/png;base64,{p['bytesBase64Encoded']}" for p in data.get("predictions", [])]
+        urls = [
+            f"data:{part['inlineData'].get('mimeType', 'image/png')};base64,{part['inlineData']['data']}"
+            for candidate in data.get("candidates", [])
+            for part in candidate.get("content", {}).get("parts", [])
+            if part.get("inlineData", {}).get("data")
+        ]
         return ImageResult(urls=urls, provider=self.name, raw=data)

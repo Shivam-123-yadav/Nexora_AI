@@ -17,7 +17,10 @@ export default function Workspace() {
   const [error, setError] = useState<string | null>(null)
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false)
   const [deleteDialog, setDeleteDialog] = useState<ChatThread | null>(null)
+  const [animatedMessageIds, setAnimatedMessageIds] = useState<Set<string>>(new Set())
+  const [showJumpToLatest, setShowJumpToLatest] = useState(false)
   const messagesRef = useRef<HTMLDivElement>(null)
+  const shouldFollowLatestRef = useRef(true)
 
   const loadThreads = useCallback(async (selectId?: string) => {
     setThreadsLoading(true)
@@ -41,14 +44,22 @@ export default function Workspace() {
   useEffect(() => {
     if (!activeId) {
       setMessages([])
+      setAnimatedMessageIds(new Set())
       return
     }
     let cancelled = false
     setMessagesLoading(true)
+    setMessages([])
+    setAnimatedMessageIds(new Set())
+    shouldFollowLatestRef.current = true
+    setShowJumpToLatest(false)
     chatService
       .getMessages(activeId)
       .then((msgs) => {
-        if (!cancelled) setMessages(msgs)
+        if (!cancelled) {
+          setMessages(msgs)
+          setAnimatedMessageIds(new Set())
+        }
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load messages.')
@@ -147,7 +158,27 @@ export default function Workspace() {
   }
 
   const scrollMessages = (direction: 'top' | 'bottom') => {
+    if (direction === 'bottom') {
+      shouldFollowLatestRef.current = true
+      setShowJumpToLatest(false)
+    }
     messagesRef.current?.scrollTo({ top: direction === 'top' ? 0 : messagesRef.current.scrollHeight, behavior: 'smooth' })
+  }
+
+  const keepLatestMessageVisible = () => {
+    if (shouldFollowLatestRef.current && messagesRef.current) {
+      messagesRef.current.scrollTop = messagesRef.current.scrollHeight
+    }
+  }
+
+  const handleMessagesScroll = () => {
+    const container = messagesRef.current
+    if (!container) return
+
+    const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight
+    const isNearBottom = distanceFromBottom < 80
+    shouldFollowLatestRef.current = isNearBottom
+    setShowJumpToLatest(!isNearBottom)
   }
 
   useEffect(() => {
@@ -184,6 +215,7 @@ export default function Workspace() {
     try {
       const assistantMsg = await chatService.sendMessage(threadId, text, documentId)
       setMessages((prev) => [...prev, assistantMsg])
+      setAnimatedMessageIds((prev) => new Set(prev).add(assistantMsg.id))
       loadThreads(threadId)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send that message.')
@@ -218,6 +250,7 @@ export default function Workspace() {
       
       // Add the new response
       setMessages((prev) => [...prev, assistantMsg])
+      setAnimatedMessageIds((prev) => new Set(prev).add(assistantMsg.id))
       loadThreads(activeId)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not resend that message.')
@@ -323,7 +356,7 @@ export default function Workspace() {
       )}
 
       <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col h-[calc(100dvh-9rem)] sm:h-[calc(100dvh-5rem)] lg:h-[calc(100vh-4rem)]">
-        <div ref={messagesRef} className="chat-scroll relative flex-1 overflow-y-auto px-4 md:px-6 py-6">
+        <div ref={messagesRef} onScroll={handleMessagesScroll} className="chat-scroll relative flex-1 overflow-y-auto px-4 md:px-6 py-6">
           <div className="mx-auto max-w-3xl space-y-6">
             <div className="flex items-center justify-between gap-2 text-xs text-text-faint">
               <span className="flex items-center gap-2">
@@ -337,12 +370,25 @@ export default function Workspace() {
               <MessageBubble
                 key={m.id}
                 message={m}
+                animate={animatedMessageIds.has(m.id)}
                 onResend={m.role === 'user' ? (content) => handleResendMessage(m.id, content) : undefined}
+                onContentProgress={animatedMessageIds.has(m.id) ? keepLatestMessageVisible : undefined}
               />
             ))}
             {sending && <p className="text-xs text-text-faint">Nexora is thinking…</p>}
           </div>
-          <div className="sticky bottom-2 ml-auto hidden w-fit flex-col gap-1 rounded-lg border border-border bg-surface/90 p-1 shadow-lg backdrop-blur sm:flex lg:flex">
+          <div className="sticky bottom-2 ml-auto flex w-fit flex-col gap-1 rounded-lg border border-border bg-surface/90 p-1 shadow-lg backdrop-blur">
+            {showJumpToLatest && (
+              <button
+                type="button"
+                onClick={() => scrollMessages('bottom')}
+                className="flex h-8 w-8 items-center justify-center rounded-md bg-nova text-white shadow-[0_4px_14px_rgba(124,92,252,0.35)] hover:bg-nova-dim"
+                aria-label="Jump to latest message"
+                title="Jump to latest message"
+              >
+                <ArrowDown size={15} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => scrollMessages('top')}

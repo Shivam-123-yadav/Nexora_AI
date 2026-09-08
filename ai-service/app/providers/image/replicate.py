@@ -7,7 +7,7 @@ from app.core.exceptions import ProviderNotConfiguredError, ProviderUnavailableE
 from app.providers.base.image import BaseImageProvider, ImageResult
 
 PREDICTIONS_URL = "https://api.replicate.com/v1/predictions"
-DEFAULT_MODEL_VERSION = "black-forest-labs/flux-schnell"
+DEFAULT_MODEL = "black-forest-labs/flux-schnell"
 
 
 class ReplicateImageProvider(BaseImageProvider):
@@ -20,13 +20,18 @@ class ReplicateImageProvider(BaseImageProvider):
         if not settings.REPLICATE_API_KEY:
             raise ProviderNotConfiguredError("REPLICATE_API_KEY is not set.")
 
-        model = kwargs.get("model", DEFAULT_MODEL_VERSION)
+        model = kwargs.get("model", DEFAULT_MODEL)
         headers = {"Authorization": f"Bearer {settings.REPLICATE_API_KEY}", "Content-Type": "application/json"}
         payload = {"input": {"prompt": prompt, "num_outputs": n}}
 
         async with httpx.AsyncClient(timeout=120.0) as client:
             try:
-                resp = await client.post(f"{PREDICTIONS_URL}", json={**payload, "version": model}, headers=headers)
+                if "/" in model and len(model.split("/")) == 2:
+                    owner, model_name = model.split("/", 1)
+                    endpoint = f"https://api.replicate.com/v1/models/{owner}/{model_name}/predictions"
+                    resp = await client.post(endpoint, json=payload, headers=headers)
+                else:
+                    resp = await client.post(f"{PREDICTIONS_URL}", json={**payload, "version": model}, headers=headers)
                 resp.raise_for_status()
                 prediction = resp.json()
 
@@ -39,8 +44,11 @@ class ReplicateImageProvider(BaseImageProvider):
                     poll.raise_for_status()
                     prediction = poll.json()
             except httpx.HTTPError as exc:
-                raise ProviderUnavailableError(f"Replicate request failed: {exc}") from exc
+                detail = resp.text[:300] if "resp" in locals() else "no response"
+                raise ProviderUnavailableError(f"Replicate request failed: {exc}; provider says: {detail}") from exc
 
         output = prediction.get("output") or []
         urls = output if isinstance(output, list) else [output]
+        if not urls:
+            raise ProviderUnavailableError("Replicate returned no generated image.")
         return ImageResult(urls=urls, provider=self.name, raw=prediction)

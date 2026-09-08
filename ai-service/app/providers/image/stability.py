@@ -25,7 +25,8 @@ class StabilityProvider(BaseImageProvider):
                 resp = await client.post(API_URL, headers=headers, files={"none": ""}, data=data)
                 resp.raise_for_status()
             except httpx.HTTPError as exc:
-                raise ProviderUnavailableError(f"Stability request failed: {exc}") from exc
+                detail = resp.text[:300] if "resp" in locals() else "no response"
+                raise ProviderUnavailableError(f"Stability request failed: {exc}; provider says: {detail}") from exc
 
         payload = resp.json()
         image_b64 = payload.get("image")

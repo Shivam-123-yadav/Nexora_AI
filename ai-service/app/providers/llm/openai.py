@@ -19,7 +19,7 @@ class OpenAIProvider(BaseLLMProvider):
             "model": model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "temperature": kwargs.get("temperature", 0.7),
-            "max_tokens": kwargs.get("max_tokens", 2048),
+            "max_tokens": kwargs.get("max_tokens", 8192),
         }
         headers = {"Authorization": f"Bearer {settings.OPENAI_API_KEY}"}
 

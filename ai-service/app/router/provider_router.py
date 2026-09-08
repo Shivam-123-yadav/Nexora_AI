@@ -48,6 +48,8 @@ async def route_image(prompt: str, preferred_provider: str | None = None, size: 
         try:
             provider = get_image_provider(provider_name)
             result = await provider.generate(prompt=prompt, size=size, n=n)
+            if not result.urls:
+                raise ProviderUnavailableError(f"Image provider '{provider_name}' returned no image.")
             health.record_success(provider_name)
             return result
         except (ProviderNotConfiguredError, ProviderUnavailableError) as exc:

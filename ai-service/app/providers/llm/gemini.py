@@ -16,7 +16,10 @@ class GeminiProvider(BaseLLMProvider):
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         contents = [{"role": "user" if m.role != "assistant" else "model", "parts": [{"text": m.content}]} for m in messages]
 
-        payload = {"contents": contents}
+        payload = {
+            "contents": contents,
+            "generationConfig": {"maxOutputTokens": kwargs.get("max_tokens", 8192)},
+        }
         headers = {"Content-Type": "application/json"}
         params = {"key": settings.GEMINI_API_KEY}
 

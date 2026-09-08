@@ -15,7 +15,11 @@ class TogetherProvider(BaseLLMProvider):
         if not settings.TOGETHER_API_KEY:
             raise ProviderNotConfiguredError("TOGETHER_API_KEY is not set.")
 
-        payload = {"model": model, "messages": [{"role": m.role, "content": m.content} for m in messages]}
+        payload = {
+            "model": model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "max_tokens": kwargs.get("max_tokens", 8192),
+        }
         headers = {"Authorization": f"Bearer {settings.TOGETHER_API_KEY}"}
 
         async with httpx.AsyncClient(timeout=60.0) as client:
