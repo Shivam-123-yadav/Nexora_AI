@@ -3,6 +3,7 @@ import type { ProjectSummary } from '@/types'
 
 export const projectsService = {
   list: () => apiRequest<Paginated<ProjectSummary>>('/projects').then((r) => r.results),
+  get: (id: string) => apiRequest<ProjectSummary>(`/projects/${id}`),
   create: (project: Partial<ProjectSummary> & { name: string }) =>
     apiRequest<ProjectSummary>('/projects', {
       method: 'POST',

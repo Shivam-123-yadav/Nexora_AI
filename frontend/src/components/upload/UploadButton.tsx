@@ -6,9 +6,11 @@ import type { DocumentItem } from '@/types'
 export default function UploadButton({
   onUploaded,
   onRemoved,
+  projectId,
 }: {
   onUploaded: (document: DocumentItem) => void
   onRemoved: (documentId: string) => void
+  projectId?: string
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [files, setFiles] = useState<DocumentItem[]>([])
@@ -21,7 +23,7 @@ export default function UploadButton({
     setError(null)
     try {
       for (const file of Array.from(selectedFiles)) {
-        const document = await documentsService.upload(file)
+        const document = await documentsService.upload(file, projectId)
         setFiles((prev) => [...prev, document])
         onUploaded(document)
       }

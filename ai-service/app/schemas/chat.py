@@ -7,6 +7,7 @@ class ChatRequest(BaseModel):
     model: str | None = Field(default=None, description="Explicit model override, e.g. 'gpt-4o'")
     provider: str | None = Field(default=None, description="Explicit provider override, e.g. 'openai'")
     history: list[dict] = Field(default_factory=list, description="[{role, content}, ...] prior turns")
+    project_instructions: str | None = Field(default=None, description="Instructions and context for the active project")
 
 
 class ChatResponse(BaseModel):

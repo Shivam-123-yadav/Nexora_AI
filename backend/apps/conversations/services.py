@@ -54,12 +54,17 @@ def request_ai_reply(thread: ChatThread, content: str, document: Document | None
                 "question": content,
                 "file_url": file_url,
                 "file_type": document.type,
+                "project_instructions": thread.project.instructions if thread.project else None,
             }
             # Ask endpoint handles the indexing and retrieval
             timeout = 30.0
         else:
             url = f"{settings.AI_SERVICE_BASE_URL}/api/v1/chat"
-            payload = {"thread_id": str(thread.id), "message": content}
+            payload = {
+                "thread_id": str(thread.id),
+                "message": content,
+                "project_instructions": thread.project.instructions if thread.project else None,
+            }
             timeout = 30.0
             
         response = httpx.post(

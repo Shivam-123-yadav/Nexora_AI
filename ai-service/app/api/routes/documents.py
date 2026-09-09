@@ -29,6 +29,7 @@ class AskRequest(BaseModel):
     question: str
     file_url: str | None = None
     file_type: str | None = None
+    project_instructions: str | None = None
 
 
 class AskResponse(BaseModel):
@@ -87,6 +88,7 @@ async def ask(document_id: str, payload: AskRequest):
 
     messages = [
         LLMMessage(role="system", content=system_prompt),
+        *([LLMMessage(role="system", content=f"Project instructions:\n{payload.project_instructions}")] if payload.project_instructions else []),
         LLMMessage(role="user", content=f"Context:\n{context_block}\n\nQuestion: {payload.question}"),
     ]
 

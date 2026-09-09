@@ -20,9 +20,11 @@ from .task_analyzer import analyze
 logger = logging.getLogger(__name__)
 
 
-async def run(thread_id: str, input_text: str) -> dict:
+async def run(thread_id: str, input_text: str, project_instructions: str | None = None) -> dict:
     analysis = analyze(input_text)
     context = {"memory": await build_context_block(thread_id)}
+    if project_instructions:
+        context["project_instructions"] = project_instructions
 
     plan = None
     if analysis.complexity == "complex":

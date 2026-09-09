@@ -6,8 +6,8 @@ import Login from '@/pages/Login'
 import Register from '@/pages/Register'
 import Dashboard from '@/pages/Dashboard'
 import Workspace from '@/pages/Workspace'
-import Documents from '@/pages/Documents'
-import Research from '@/pages/Research'
+import Documents from '@/pages/Documents/index'
+import Research from '@/pages/Research/index'
 import Coding from '@/pages/Coding'
 import ImageStudio from '@/pages/Image'
 import Audio from '@/pages/Audio'
@@ -15,9 +15,11 @@ import Video from '@/pages/Video'
 import Agents from '@/pages/Agents'
 import Workflows from '@/pages/Workflows'
 import Projects from '@/pages/Projects'
+import ProjectDetail from '@/pages/ProjectDetail'
 import Billing from '@/pages/Billing'
 import Analytics from '@/pages/Analytics'
 import Settings from '@/pages/Settings'
+import OAuthCallback from '@/pages/OAuthCallback'
 
 export default function AppRouter() {
   return (
@@ -25,7 +27,7 @@ export default function AppRouter() {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-
+      <Route path="/auth/callback" element={<OAuthCallback />} />
       <Route
         path="/app"
         element={
@@ -37,6 +39,7 @@ export default function AppRouter() {
         <Route index element={<Dashboard />} handle={{ title: 'Dashboard', subtitle: 'Overview of your work' }} />
         <Route path="workspace" element={<Workspace />} handle={{ title: 'AI Workspace', subtitle: 'Ask Nexora anything' }} />
         <Route path="projects" element={<Projects />} handle={{ title: 'Projects' }} />
+        <Route path="projects/:projectId" element={<ProjectDetail />} handle={{ title: 'Project workspace' }} />
         <Route path="documents" element={<Documents />} handle={{ title: 'Documents' }} />
         <Route path="research" element={<Research />} handle={{ title: 'Research' }} />
         <Route path="coding" element={<Coding />} handle={{ title: 'Coding' }} />

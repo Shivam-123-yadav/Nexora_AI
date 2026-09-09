@@ -15,10 +15,11 @@ class ChatMessageSerializer(serializers.ModelSerializer):
 class ChatThreadSerializer(serializers.ModelSerializer):
     updatedAt = serializers.DateTimeField(source="updated_at", read_only=True)
     preview = serializers.SerializerMethodField()
+    projectId = serializers.UUIDField(source="project_id", read_only=True)
 
     class Meta:
         model = ChatThread
-        fields = ["id", "title", "updatedAt", "preview", "pinned"]
+        fields = ["id", "title", "updatedAt", "preview", "pinned", "projectId"]
         read_only_fields = ["id", "updatedAt", "preview"]
 
     def get_preview(self, obj):

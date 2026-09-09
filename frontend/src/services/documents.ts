@@ -2,10 +2,11 @@ import { apiRequest, type Paginated } from './api'
 import type { DocumentItem } from '@/types'
 
 export const documentsService = {
-  list: () => apiRequest<Paginated<DocumentItem>>('/documents').then((r) => r.results),
-  upload: (file: File) => {
+  list: (projectId?: string) => apiRequest<Paginated<DocumentItem>>(`/documents${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`).then((r) => r.results),
+  upload: (file: File, projectId?: string) => {
     const form = new FormData()
     form.append('file', file)
+    if (projectId) form.append('projectId', projectId)
     return apiRequest<DocumentItem>('/documents', { method: 'POST', body: form })
   },
   remove: (documentId: string) =>

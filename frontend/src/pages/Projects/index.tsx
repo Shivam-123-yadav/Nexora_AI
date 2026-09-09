@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import PageHeader from '@/components/common/PageHeader'
 import { Card, Badge } from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
@@ -20,6 +21,7 @@ const emptyDraft: ProjectDraft = {
 }
 
 export default function Projects() {
+  const navigate = useNavigate()
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -272,7 +274,7 @@ export default function Projects() {
 
                 <div className="mt-5 flex items-center justify-between gap-2 border-t border-border pt-4 text-xs text-text-faint">
                   <span>Updated {new Date(project.updatedAt).toLocaleDateString('en-IN')}</span>
-                  <Button variant="secondary" size="sm" onClick={() => openEditDialog(project)}>
+                  <Button variant="secondary" size="sm" onClick={() => navigate(`/app/projects/${project.id}`)}>
                     Open
                   </Button>
                 </div>

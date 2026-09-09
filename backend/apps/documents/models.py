@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.organizations.models import Organization
+from apps.projects.models import Project
 from common.constants import DOCUMENT_STATUS_CHOICES, DOCUMENT_TYPE_CHOICES
 from common.validators import validate_document_extension, validate_document_size
 
@@ -18,6 +19,7 @@ class Document(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="documents")
     organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name="documents")
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, null=True, blank=True, related_name="documents")
     name = models.CharField(max_length=255)
     file = models.FileField(upload_to=document_upload_path, validators=[validate_document_extension, validate_document_size])
     type = models.CharField(max_length=10, choices=DOCUMENT_TYPE_CHOICES)

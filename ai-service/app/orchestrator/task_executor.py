@@ -28,6 +28,8 @@ async def execute(input_text: str, analysis: TaskAnalysis, context: dict | None 
     messages = [LLMMessage(role="system", content=system_prompt)]
     if context and context.get("memory"):
         messages.append(LLMMessage(role="system", content=f"Conversation context:\n{context['memory']}"))
+    if context and context.get("project_instructions"):
+        messages.append(LLMMessage(role="system", content=f"Project instructions:\n{context['project_instructions']}"))
     messages.append(LLMMessage(role="user", content=input_text))
 
     result = await route_chat(messages, preferred_provider=settings.DEFAULT_LLM_PROVIDER, model=None)

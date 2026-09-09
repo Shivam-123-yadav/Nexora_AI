@@ -6,6 +6,11 @@ import Button from '@/components/ui/Button'
 import { useAuth } from '@/contexts/AuthContext'
 import { ApiError } from '@/services/api'
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
+const AUTH_BASE = API_BASE.endsWith('/api') ? API_BASE.replace(/\/api$/, '') + '/api' : API_BASE
+
+const getAuthRedirectUrl = (provider: 'google' | 'github') => `${AUTH_BASE}/auth/${provider}`
+
 export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -81,8 +86,29 @@ export default function Login() {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="secondary" className="w-full">Google</Button>
-          <Button type="button" variant="secondary" className="w-full">GitHub</Button>
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              window.location.href = getAuthRedirectUrl('google')
+            }}
+          >
+            Google
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full"
+            onClick={() => {
+              window.location.href = getAuthRedirectUrl('github')
+            }}
+          >
+            GitHub
+          </Button>
+
+          
         </div>
       </form>
 

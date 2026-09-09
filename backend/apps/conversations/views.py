@@ -8,6 +8,7 @@ from .models import ChatThread
 from .serializers import ChatMessageSerializer, ChatThreadSerializer, SendMessageSerializer
 from .services import append_assistant_reply, append_user_message
 from apps.documents.models import Document
+from apps.projects.models import Project
 
 
 class ChatThreadViewSet(viewsets.ModelViewSet):
@@ -22,10 +23,22 @@ class ChatThreadViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         # Only return non-deleted chats
-        return ChatThread.objects.filter(user=self.request.user, is_deleted=False)
+        queryset = ChatThread.objects.filter(user=self.request.user, is_deleted=False)
+        project_id = self.request.query_params.get("projectId")
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
 
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        project_id = self.request.data.get("projectId")
+        project = None
+        if project_id:
+            project = Project.objects.filter(id=project_id, owner=self.request.user).first()
+            if project is None:
+                from rest_framework.exceptions import ValidationError
+
+                raise ValidationError({"projectId": "Project not found."})
+        serializer.save(user=self.request.user, project=project)
 
     def destroy(self, request, *args, **kwargs):
         """Soft delete: mark as deleted instead of actually removing from database."""
@@ -59,7 +72,7 @@ class ChatThreadViewSet(viewsets.ModelViewSet):
         document = None
         document_id = serializer.validated_data.get("documentId")
         if document_id:
-            document = Document.objects.filter(id=document_id, user=request.user).first()
+            document = Document.objects.filter(id=document_id, user=request.user, project=thread.project).first()
             if document is None:
                 return Response({"documentId": ["Document not found."]}, status=400)
 

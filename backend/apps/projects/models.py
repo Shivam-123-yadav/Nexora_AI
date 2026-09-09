@@ -14,6 +14,7 @@ class Project(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="projects")
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    instructions = models.TextField(blank=True)
     tag = models.CharField(max_length=50, blank=True)
     tasks_done = models.PositiveIntegerField(default=0)
     tasks_total = models.PositiveIntegerField(default=0)

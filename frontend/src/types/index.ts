@@ -25,6 +25,7 @@ export interface ChatThread {
   preview: string
   pinned?: boolean
   archived?: boolean
+  projectId?: string | null
 }
 
 export interface ProjectSummary {
@@ -35,6 +36,9 @@ export interface ProjectSummary {
   tasksTotal: number
   updatedAt: string
   tag: string
+  instructions?: string
+  chatCount?: number
+  documentCount?: number
 }
 
 export interface DocumentItem {

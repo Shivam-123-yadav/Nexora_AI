@@ -7,7 +7,7 @@ import { chatService } from '@/services/chat'
 import { ApiError } from '@/services/api'
 import type { ChatMessage, ChatThread } from '@/types'
 
-export default function Workspace() {
+export default function Workspace({ projectId }: { projectId?: string }) {
   const [threads, setThreads] = useState<ChatThread[]>([])
   const [threadsLoading, setThreadsLoading] = useState(true)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -25,7 +25,7 @@ export default function Workspace() {
   const loadThreads = useCallback(async (selectId?: string) => {
     setThreadsLoading(true)
     try {
-      const list = await chatService.listThreads()
+      const list = await chatService.listThreads(projectId)
       setThreads(list)
       if (selectId) setActiveId(selectId)
       else if (!activeId && list.length > 0) setActiveId(list[0].id)
@@ -35,7 +35,7 @@ export default function Workspace() {
       setThreadsLoading(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [projectId])
 
   useEffect(() => {
     loadThreads()
@@ -74,7 +74,7 @@ export default function Workspace() {
 
   const handleNewThread = async () => {
     try {
-      const thread = await chatService.createThread()
+      const thread = await chatService.createThread(undefined, projectId)
       setThreads((prev) => [thread, ...prev])
       setActiveId(thread.id)
       setMessages([])
@@ -192,7 +192,7 @@ export default function Workspace() {
     let threadId = activeId
     if (!threadId) {
       try {
-        const thread = await chatService.createThread(text.slice(0, 60))
+        const thread = await chatService.createThread(text.slice(0, 60), projectId)
         setThreads((prev) => [thread, ...prev])
         threadId = thread.id
         setActiveId(thread.id)
@@ -409,7 +409,7 @@ export default function Workspace() {
             </button>
           </div>
         </div>
-        <Composer onSend={handleSend} />
+        <Composer projectId={projectId} onSend={handleSend} />
       </div>
     </div>
   )

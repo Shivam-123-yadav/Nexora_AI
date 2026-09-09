@@ -2,9 +2,9 @@ import { apiRequest, type Paginated } from './api'
 import type { ChatMessage, ChatThread } from '@/types'
 
 export const chatService = {
-  listThreads: () => apiRequest<Paginated<ChatThread>>('/chats').then((r) => r.results),
-  createThread: (title?: string) =>
-    apiRequest<ChatThread>('/chats', { method: 'POST', body: JSON.stringify({ title: title ?? 'New chat' }) }),
+  listThreads: (projectId?: string) => apiRequest<Paginated<ChatThread>>(`/chats${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`).then((r) => r.results),
+  createThread: (title?: string, projectId?: string) =>
+    apiRequest<ChatThread>('/chats', { method: 'POST', body: JSON.stringify({ title: title ?? 'New chat', projectId }) }),
   renameThread: (threadId: string, title: string) =>
     apiRequest<ChatThread>(`/chats/${threadId}`, {
       method: 'PATCH',

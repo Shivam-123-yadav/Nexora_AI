@@ -1,10 +1,13 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Plus, PanelLeftClose, PanelLeftOpen, LogOut } from 'lucide-react'
+import { Plus, PanelLeftClose, PanelLeftOpen, LogOut, FolderKanban, Trash2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
 import Logo from '@/components/common/Logo'
 import { primaryNav, studioNav, buildNav, accountNav, type NavItem } from '@/constants/nav'
 import { useAppStore } from '@/app/store'
 import { useAuth } from '@/contexts/AuthContext'
+import { projectsService } from '@/services/projects'
+import type { ProjectSummary } from '@/types'
 
 function NavGroup({ label, items, collapsed, onNavigate }: { label: string; items: NavItem[]; collapsed: boolean; onNavigate?: () => void }) {
   return (
@@ -48,12 +51,44 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileO
   const { sidebarCollapsed, toggleSidebar } = useAppStore()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
+  const [contextMenu, setContextMenu] = useState<{ id: string; x: number; y: number } | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    projectsService.list().then(setProjects).catch(() => setProjects([]))
+  }, [])
+
+  useEffect(() => {
+    const closeMenu = () => setContextMenu(null)
+    document.addEventListener('click', closeMenu)
+    return () => document.removeEventListener('click', closeMenu)
+  }, [])
 
   if (!user) return null
 
   const handleLogout = async () => {
     await logout()
     navigate('/login', { replace: true })
+  }
+
+  const handleDeleteProject = async (projectId: string) => {
+    const project = projects.find((item) => item.id === projectId)
+    if (!project) return
+
+    setDeletingId(projectId)
+    setContextMenu(null)
+
+    try {
+      await projectsService.remove(projectId)
+      setProjects((current) => current.filter((item) => item.id !== projectId))
+
+      if (window.location.pathname === `/app/projects/${projectId}`) {
+        navigate('/app/projects', { replace: true })
+      }
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   return (
@@ -79,10 +114,62 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileO
 
       <nav className="flex-1 overflow-y-auto px-3 pt-5">
         <NavGroup label="Workspace" items={primaryNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
+        {!sidebarCollapsed && projects.length > 0 && (
+          <div className="mb-5">
+            <div className="mb-1.5 flex items-center justify-between px-3 text-[0.65rem] font-mono uppercase tracking-[0.14em] text-text-faint">
+              <span>Your projects</span>
+              <button type="button" onClick={() => navigate('/app/projects')} className="text-nova hover:text-text" aria-label="View all projects">View all</button>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              {projects.slice(0, 5).map((project) => (
+                <NavLink
+                  key={project.id}
+                  to={`/app/projects/${project.id}`}
+                  onClick={onMobileClose}
+                  onContextMenu={(event) => {
+                    event.preventDefault()
+                    setContextMenu({ id: project.id, x: event.clientX, y: event.clientY })
+                  }}
+                  className="flex items-center gap-3 rounded-lg border border-transparent px-3 py-2 text-sm text-text-muted hover:bg-white/5 hover:text-text"
+                >
+                  <FolderKanban size={16} className="shrink-0 text-signal" />
+                  <span className="truncate">{project.name}</span>
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
         <NavGroup label="Studio" items={studioNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
         <NavGroup label="Build" items={buildNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
         <NavGroup label="Account" items={accountNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
       </nav>
+
+      {contextMenu && (
+        <div
+          className="fixed z-50 min-w-48 rounded-xl border border-border bg-surface p-1.5 shadow-2xl"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-ember hover:bg-ember/10"
+            onClick={() => {
+              void handleDeleteProject(contextMenu.id)
+            }}
+            disabled={deletingId === contextMenu.id}
+          >
+            <Trash2 size={14} />
+            {deletingId === contextMenu.id ? 'Deleting...' : 'Delete project'}
+          </button>
+          <button
+            type="button"
+            className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-text hover:bg-white/5"
+            onClick={() => setContextMenu(null)}
+          >
+            <X size={14} className="text-text-faint" /> Close
+          </button>
+        </div>
+      )}
 
       <div className="border-t border-border p-3">
         {!sidebarCollapsed && (

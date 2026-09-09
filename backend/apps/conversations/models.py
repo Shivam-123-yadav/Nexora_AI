@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 
 from apps.organizations.models import Organization
+from apps.projects.models import Project
 from common.constants import MESSAGE_ROLE_CHOICES
 
 
@@ -13,6 +14,7 @@ class ChatThread(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_threads")
     organization = models.ForeignKey(Organization, on_delete=models.SET_NULL, null=True, blank=True, related_name="chat_threads")
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, null=True, blank=True, related_name="chat_threads")
     title = models.CharField(max_length=255, default="New chat")
     pinned = models.BooleanField(default=False)
     is_deleted = models.BooleanField(default=False)

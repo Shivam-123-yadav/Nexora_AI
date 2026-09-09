@@ -14,7 +14,11 @@ class DocumentViewSet(viewsets.ModelViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
-        return Document.objects.filter(user=self.request.user)
+        queryset = Document.objects.filter(user=self.request.user)
+        project_id = self.request.query_params.get("projectId")
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
 
     def get_serializer_class(self):
         if self.action == "create":

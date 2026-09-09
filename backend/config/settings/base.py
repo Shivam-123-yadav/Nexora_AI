@@ -17,6 +17,10 @@ environ.Env.read_env(BASE_DIR / ".env")
 SECRET_KEY = env("SECRET_KEY", default="insecure-dev-key-change-me")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+FRONTEND_URL = env(
+    "FRONTEND_URL",
+    default=env("FRONTEND_ORIGIN", default="http://localhost:5173"),
+).rstrip("/")
 
 # ---------------------------------------------------------------------------
 # Applications
@@ -106,6 +110,14 @@ DATABASES = {
     }
 }
 
+
+
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = env("GOOGLE_CLIENT_SECRET", default="")
+
+GITHUB_CLIENT_ID = env("GITHUB_CLIENT_ID", default="")
+GITHUB_CLIENT_SECRET = env("GITHUB_CLIENT_SECRET", default="")
+
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
@@ -186,6 +198,16 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+
+
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "nexora-oauth",
+    }
+}
+
 
 # ---------------------------------------------------------------------------
 # FastAPI AI-service integration

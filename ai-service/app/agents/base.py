@@ -26,5 +26,7 @@ class Agent(ABC):
         messages = [LLMMessage(role="system", content=self.system_prompt)]
         if context.get("memory"):
             messages.append(LLMMessage(role="system", content=f"Conversation context:\n{context['memory']}"))
+        if context.get("project_instructions"):
+            messages.append(LLMMessage(role="system", content=f"Project instructions:\n{context['project_instructions']}"))
         messages.append(LLMMessage(role="user", content=input_text))
         return messages

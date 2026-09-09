@@ -6,8 +6,10 @@ import type { DocumentItem } from '@/types'
 
 export default function Composer({
   onSend,
+  projectId,
 }: {
   onSend: (text: string, attachment?: { id: string; name: string }) => void
+  projectId?: string
 }) {
   const [value, setValue] = useState('')
   const [document, setDocument] = useState<DocumentItem | null>(null)
@@ -75,7 +77,7 @@ export default function Composer({
         />
         <div className="flex items-center justify-between gap-2 px-2 sm:px-3 pb-2.5">
           <div className="flex items-center gap-1.5">
-            <UploadButton key={uploadKey} onUploaded={setDocument} onRemoved={() => setDocument(null)} />
+            <UploadButton key={uploadKey} projectId={projectId} onUploaded={setDocument} onRemoved={() => setDocument(null)} />
             <ModelSelector />
             <span className="hidden items-center gap-1 text-[0.65rem] text-text-faint sm:flex">
               <Sparkles size={11} className="text-signal" /> Nexora is ready
