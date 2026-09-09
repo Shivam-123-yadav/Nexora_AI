@@ -8,13 +8,12 @@ export default function AgentsSection() {
     <section id="agents" className="border-t border-border-soft py-20 md:py-28 bg-ink">
       <div className="mx-auto max-w-7xl px-5 md:px-8">
         <div className="max-w-2xl">
-          <Eyebrow>The agent bench</Eyebrow>
+          <Eyebrow>Your AI team</Eyebrow>
           <h2 className="mt-4 font-display text-3xl md:text-4xl font-semibold tracking-tight text-text">
-            Eight specialists, one interface.
+            Specialists ready to help.
           </h2>
           <p className="mt-4 text-text-muted leading-relaxed">
-            Each agent is tuned for one kind of work. The orchestrator decides who gets
-            called — you just ask.
+            Each agent is built for a different kind of task, so you can pick the right one without extra setup.
           </p>
         </div>
 

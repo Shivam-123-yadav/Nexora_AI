@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button'
 import { useAuth } from '@/contexts/AuthContext'
 import { ApiError } from '@/services/api'
 
-const perks = ['200 free credits every month', 'Access to the full agent bench', 'No credit card required']
+const perks = ['200 free credits every month', 'Access to all available agents', 'No credit card required']
 
 export default function Register() {
   const navigate = useNavigate()

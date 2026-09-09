@@ -169,12 +169,12 @@ export default function Research() {
         {/* Header */}
         <header className="mb-9 flex flex-col gap-6 border-b border-white/10 pb-9 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow>Autonomous research laboratory</Eyebrow>
+            <Eyebrow>Research</Eyebrow>
             <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-white md:text-5xl">
-              Deep Research Lab
+              Research
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-text-muted">
-              Give Nexora a direction. The lab turns an open question into a clear, inspectable report.
+              Ask a question and Nexora will turn it into a clear, readable report.
             </p>
           </div>
           <button
@@ -198,7 +198,7 @@ export default function Research() {
           </div>
         )}
 
-        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
           <main className="min-w-0 space-y-6">
 
             {/* Command deck */}
@@ -207,11 +207,11 @@ export default function Research() {
               <div className="relative">
                 <div className="mb-6 flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-mono uppercase tracking-[0.18em] text-text-faint">Command deck / 01</p>
-                    <h2 className="mt-1.5 font-display text-xl font-semibold text-white">What should the lab investigate?</h2>
+                    <p className="text-xs font-mono uppercase tracking-[0.18em] text-text-faint">Start a question / 01</p>
+                    <h2 className="mt-1.5 font-display text-xl font-semibold text-white">What do you want to understand?</h2>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs text-text-faint">
-                    <span className="h-1.5 w-1.5 rounded-full bg-signal" /> No live telemetry
+                    <span className="h-1.5 w-1.5 rounded-full bg-signal" /> Simple status
                   </div>
                 </div>
 
@@ -296,9 +296,14 @@ export default function Research() {
 
             {report && !loading && (
               <section className="rounded-2xl border border-white/10 bg-[#141923]/85 p-5 md:p-6">
-                <div className="mb-4 flex items-center gap-2">
-                  <MessageSquare size={16} className="text-signal" />
-                  <h2 className="font-display text-lg font-semibold text-white">Ask a follow-up</h2>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <MessageSquare size={16} className="text-signal" />
+                    <h2 className="font-display text-lg font-semibold text-white">Ask a follow-up</h2>
+                  </div>
+                  <button type="button" onClick={() => setShowHistory(true)} className="text-xs text-nova hover:text-white">
+                    View previous reports
+                  </button>
                 </div>
                 <div className="flex gap-2.5 rounded-xl border border-white/10 bg-black/20 p-3 focus-within:border-signal/50">
                   <input
@@ -321,24 +326,6 @@ export default function Research() {
               </section>
             )}
           </main>
-
-          {/* Sidebar */}
-          <aside className="space-y-6">
-            <ActivityPanel loading={loading} activity={activity} sources={sources} />
-
-            <section className="rounded-2xl border border-white/10 bg-white/[.03] p-5">
-              <div className="flex items-center gap-2">
-                <BookOpen size={16} className="text-nova" />
-                <h3 className="text-sm font-medium text-white">Research memory</h3>
-              </div>
-              <p className="mt-3 text-xs leading-6 text-text-faint">
-                Reports are kept locally in this browser until persistent research storage is available.
-              </p>
-              <button type="button" onClick={() => setShowHistory(true)} className="mt-4 text-xs text-nova hover:text-white">
-                Open previous reports <ArrowRight size={13} className="ml-1 inline" />
-              </button>
-            </section>
-          </aside>
         </div>
 
         {/* History drawer */}
@@ -401,8 +388,8 @@ function Pipeline({ activity }: { activity: number }) {
     <section className="rounded-2xl border border-white/10 bg-[#141923]/85 p-6 md:p-7">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Lab request in flight</p>
-          <h2 className="mt-1.5 font-display text-xl font-semibold text-white">Nexora is reasoning</h2>
+          <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Working on your request</p>
+          <h2 className="mt-1.5 font-display text-xl font-semibold text-white">Nexora is preparing your report</h2>
         </div>
         <Loader2 size={20} className="animate-spin text-signal" />
       </div>
@@ -417,61 +404,8 @@ function Pipeline({ activity }: { activity: number }) {
       </div>
 
       <p className="mt-6 text-xs leading-6 text-text-faint">
-        The current API exposes request completion only. Stage labels are a visual map of the research workflow, not live provider telemetry.
+        This page shows progress as the report is prepared. The final result appears as soon as it is ready.
       </p>
-    </section>
-  )
-}
-
-function ActivityPanel({
-  loading,
-  activity,
-  sources,
-}: {
-  loading: boolean
-  activity: number
-  sources: { url: string; domain: string }[]
-}) {
-  return (
-    <section className="rounded-2xl border border-white/10 bg-[#141923]/85 p-5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${loading ? 'animate-pulse bg-signal shadow-[0_0_12px_#33e6c8]' : 'bg-text-faint'}`} />
-          <h2 className="text-sm font-medium text-white">Agent activity</h2>
-        </div>
-        <Badge tone={loading ? 'signal' : 'default'}>{loading ? stages[activity] : 'Idle'}</Badge>
-      </div>
-
-      {loading ? (
-        <div className="mt-6 space-y-3.5">
-          <div className="h-3 w-4/5 animate-pulse rounded bg-white/10" />
-          <div className="h-3 w-3/5 animate-pulse rounded bg-white/10" />
-          <p className="pt-2 text-xs leading-5 text-text-muted">
-            Request is being handled by the Research Agent. Live step metadata is not available.
-          </p>
-        </div>
-      ) : sources.length ? (
-        <div className="mt-6 space-y-2.5">
-          <p className="text-xs uppercase tracking-wider text-text-faint">Signals returned in report</p>
-          {sources.map((source) => (
-            <a
-              key={source.url}
-              href={source.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-2 rounded-lg border border-white/8 p-3 text-xs text-text-muted hover:border-signal/40 hover:text-signal"
-            >
-              <ExternalLink size={13} />
-              {source.domain}
-            </a>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-6 rounded-xl border border-dashed border-white/10 p-5 text-center">
-          <Network size={20} className="mx-auto text-text-faint" />
-          <p className="mt-3 text-xs leading-6 text-text-faint">No source metadata was returned with the last request.</p>
-        </div>
-      )}
     </section>
   )
 }
@@ -500,8 +434,8 @@ function ReportView({
       <div className="flex flex-col gap-4 border-b border-[#1d24301a] px-6 py-6 md:flex-row md:items-center md:justify-between md:px-8">
         <div>
           <p className="text-[0.65rem] font-mono uppercase tracking-[0.18em] text-[#5b6873]">Research dossier</p>
-          <h2 className="mt-1.5 font-display text-2xl font-semibold">Findings & reasoning</h2>
-          <p className="mt-1.5 text-xs text-[#65717b]">Structured from the response returned by the Research Agent.</p>
+          <h2 className="mt-1.5 font-display text-2xl font-semibold">Report</h2>
+          <p className="mt-1.5 text-xs text-[#65717b]">A clear summary of the research returned by Nexora.</p>
         </div>
 
         <div className="flex gap-2.5">
@@ -596,7 +530,7 @@ function EmptyLab({ onPrompt }: { onPrompt: (prompt: string) => void }) {
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-nova/25 to-signal/15 text-signal shadow-[0_0_40px_-14px_#33e6c8]">
         <FlaskConical size={30} />
       </div>
-      <h2 className="mt-6 font-display text-2xl font-semibold text-white">The lab is ready for a question</h2>
+      <h2 className="mt-6 font-display text-2xl font-semibold text-white">Ready when you are</h2>
       <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-text-muted">
         Start with a comparison, trace a decision, or ask Nexora to orient you in a new domain.
       </p>

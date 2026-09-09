@@ -97,7 +97,7 @@ export default function Dashboard() {
       }
 
       if (results.every((result) => result.status === 'rejected')) {
-        setError('Mission Control could not reach the workspace services.')
+        setError('Nexora could not reach some workspace services.')
       }
       setLoading(false)
     }
@@ -141,12 +141,12 @@ export default function Dashboard() {
         {/* Header */}
         <header className="mb-10 flex flex-col gap-6 border-b border-white/10 pb-10 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <Eyebrow>Mission telemetry / workspace online</Eyebrow>
+            <Eyebrow>Your workspace</Eyebrow>
             <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-white md:text-5xl">
               Good morning, {firstName}.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-text-muted">
-              Your AI workspace at a glance: what is moving, what needs attention, and where to go next.
+              See your recent activity, open your work, and jump into the next task.
             </p>
           </div>
           <div className="flex items-center gap-2 self-start rounded-xl border border-signal/20 bg-signal/5 px-4 py-2.5 text-xs text-signal lg:self-auto">
@@ -171,7 +171,7 @@ export default function Dashboard() {
           <div className="relative">
             <div className="mb-5 flex items-center gap-2">
               <Zap size={17} className="text-signal" />
-              <p className="text-xs font-mono uppercase tracking-[0.18em] text-text-faint">Mission command</p>
+              <p className="text-xs font-mono uppercase tracking-[0.18em] text-text-faint">Start with a task</p>
             </div>
 
             <form onSubmit={submitTask} className="flex flex-col gap-4 md:flex-row">
@@ -241,8 +241,8 @@ export default function Dashboard() {
             <section className="rounded-2xl border border-white/10 bg-[#141923]/90 p-6 md:p-8">
               <div className="mb-6 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Workspace pulse / 01</p>
-                  <h2 className="mt-1.5 font-display text-xl font-semibold text-white">AI activity feed</h2>
+                  <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Recent activity / 01</p>
+                  <h2 className="mt-1.5 font-display text-xl font-semibold text-white">Recent activity</h2>
                 </div>
                 <Badge tone={loading ? 'default' : 'signal'}>{loading ? 'Syncing' : 'Live data'}</Badge>
               </div>
@@ -260,7 +260,7 @@ export default function Dashboard() {
                   />
                   <ActivityRow
                     icon={<Bot size={15} />}
-                    label={agents.length ? `${agents.length} agents available on the bench` : 'Agent bench is empty'}
+                    label={agents.length ? `${agents.length} agents ready to help` : 'No agents available yet'}
                     detail={agents.length ? agents.slice(0, 2).map((agent) => agent.name).join(' · ') : 'Build your first specialist.'}
                     tone="signal"
                   />
@@ -380,7 +380,7 @@ export default function Dashboard() {
               <div className="mb-5 flex items-center justify-between">
                 <div>
                   <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Usage / 02</p>
-                  <h2 className="mt-1.5 font-display text-lg font-semibold text-white">Resource signal</h2>
+                  <h2 className="mt-1.5 font-display text-lg font-semibold text-white">Credits</h2>
                 </div>
                 <Activity size={17} className="text-signal" />
               </div>
@@ -411,7 +411,7 @@ export default function Dashboard() {
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-white/[.03] p-5 md:p-6">
-              <SectionHeader title="Agent bench" to="/app/agents" action="Manage" />
+              <SectionHeader title="Agents" to="/app/agents" action="Manage" />
               {agents.length ? (
                 <div className="space-y-3">
                   {agents.slice(0, 5).map((agent) => (
@@ -436,12 +436,12 @@ export default function Dashboard() {
                   ))}
                 </div>
               ) : (
-                <EmptyState text="Your operator bench is empty." to="/app/agents" action="Build agent" />
+                <EmptyState text="No agents in your workspace yet." to="/app/agents" action="Build agent" />
               )}
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-white/[.03] p-5 md:p-6">
-              <SectionHeader title="Knowledge pulse" to="/app/documents" action="Open vault" />
+              <SectionHeader title="Documents" to="/app/documents" action="Open library" />
               {recentDocuments.length ? (
                 <div className="space-y-3">
                   {recentDocuments.map((document) => (
@@ -470,8 +470,8 @@ export default function Dashboard() {
         <section className="mt-10">
           <div className="mb-5 flex items-end justify-between">
             <div>
-              <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Launchpad / 03</p>
-              <h2 className="mt-1.5 font-display text-xl font-semibold text-white">Choose your next move</h2>
+              <p className="text-xs font-mono uppercase tracking-wider text-text-faint">Quick actions / 03</p>
+              <h2 className="mt-1.5 font-display text-xl font-semibold text-white">Choose your next step</h2>
             </div>
           </div>
 
