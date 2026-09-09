@@ -1,3 +1,42 @@
+Practical setup for “project proper working ho jaye”
+Aapke liye best minimal setup:
+
+OpenAI API
+Tavily API
+Anthropic optional
+Yehi 2–3 providers enough hain taaki project ka core properly work kare.
+
+Final answer
+Agar aap ek hi provider lena chahte ho:
+
+OpenAI API credits lena sabse sahi rahega
+Agar aap do providers lena chahte ho:
+
+OpenAI API + Tavily API
+Agar aap chaho, main abhi exact recommendation de sakta hoon based on:
+
+aapka current project mode
+whether aapko chat, research, images, audio, video sab chahiye ya sirf chat/research
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # Nexora AI — Frontend
 
 **One goal. Every AI. One finished result.**
