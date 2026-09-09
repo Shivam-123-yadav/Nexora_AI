@@ -165,7 +165,7 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Mission command / task input */}
+        {/* Task input area */}
         <section className="relative mb-10 overflow-hidden rounded-2xl border border-white/10 bg-[#141923]/90 p-6 shadow-2xl md:p-8">
           <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-nova/15 blur-3xl" />
           <div className="relative">

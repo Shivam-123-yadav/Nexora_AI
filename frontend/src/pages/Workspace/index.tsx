@@ -287,7 +287,7 @@ export default function Workspace({ projectId }: { projectId?: string }) {
   }
 
   const activeThread = threads.find((thread) => thread.id === activeId)
-  const setMissionPrompt = (prompt: string) => setComposerPrompt(`${prompt} `)
+  const setCanvasPrompt = (prompt: string) => setComposerPrompt(`${prompt} `)
 
   return (
     <div className="relative flex w-full min-w-0 flex-col lg:flex-row">
@@ -413,7 +413,7 @@ export default function Workspace({ projectId }: { projectId?: string }) {
             </div>
             {error && <p className="text-sm text-ember">{error}</p>}
             {messagesLoading && <div className="space-y-3"><div className="h-4 w-2/5 animate-pulse rounded bg-white/10" /><div className="h-20 w-4/5 animate-pulse rounded-2xl bg-white/5" /></div>}
-            {!messagesLoading && messages.length === 0 && <IntelligenceCanvas onPrompt={setMissionPrompt} projectName={project?.name} documents={contextDocuments.length} agents={contextAgents.length} />}
+            {!messagesLoading && messages.length === 0 && <IntelligenceCanvas onPrompt={setCanvasPrompt} projectName={project?.name} documents={contextDocuments.length} agents={contextAgents.length} />}
             {messages.map((m) => (
               <MessageBubble
                 key={m.id}
@@ -457,7 +457,7 @@ export default function Workspace({ projectId }: { projectId?: string }) {
             </button>
           </div>
         </div>
-        {/* Mission context bar temporarily hidden by request. */}
+        {/* Context bar is currently hidden. */}
         <Composer projectId={projectId} onSend={handleSend} initialPrompt={composerPrompt} disabled={sending} />
       </div>
     </div>
@@ -476,4 +476,4 @@ function IntelligenceCanvas({ onPrompt, projectName, documents, agents }: { onPr
   return <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(circle_at_50%_0%,#7c5cfc1c,transparent_42%),#141923] p-5 shadow-[0_16px_60px_-30px_rgba(124,92,252,0.5)] md:p-8"><div className="mx-auto max-w-xl text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-signal/20 bg-signal/10 text-signal"><Sparkles size={25} /></div><p className="mt-5 text-xs font-mono uppercase tracking-[0.2em] text-signal">Start here</p><h2 className="mt-2 font-display text-3xl font-semibold text-white">What would you like to do?</h2><p className="mt-2 text-sm leading-6 text-text-faint">Pick a direction and Nexora will add it to your chat composer. Nothing is sent until you choose to go ahead.</p><div className="mt-6 grid gap-2 text-left sm:grid-cols-2">{actions.map(([label, detail, Icon, prompt]) => <button type="button" key={label} onClick={() => onPrompt(prompt)} className="group rounded-xl border border-white/10 bg-white/[.03] p-3 transition-all hover:-translate-y-0.5 hover:border-nova/50 hover:bg-nova/10"><div className="flex items-center gap-2"><Icon size={15} className="text-nova" /><span className="text-xs font-medium text-white">{label}</span></div><p className="mt-2 text-[0.68rem] leading-4 text-text-faint">{detail}</p></button>)}</div><div className="mt-6 flex flex-wrap justify-center gap-2 text-[0.65rem] text-text-faint"><span>Project: {projectName || 'Workspace'}</span><span>·</span><span>{documents} documents</span><span>·</span><span>{agents} agents available</span></div></div></div>
 }
 
-/* MissionContextBar retained in history; re-enable when the compact context strip is needed. */
+/* Context strip retained in history; re-enable when a compact context strip is needed. */
