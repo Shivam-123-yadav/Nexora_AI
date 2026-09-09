@@ -1,139 +1,93 @@
-import { useEffect, useState } from 'react'
-import { Plus, Settings2 } from 'lucide-react'
-import PageHeader from '@/components/common/PageHeader'
-import { Card, Badge } from '@/components/ui/Card'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Activity, ArrowRight, BrainCircuit, Check, ChevronLeft, ChevronRight, CircleAlert,
+  Code2, Copy, FileText, FlaskConical, Globe2, Layers3, Loader2,
+  Network, Plus, Search, Settings2, Sparkles, Trash2, Users, X, Zap,
+} from 'lucide-react'
+import { Badge, Card, Eyebrow } from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import { agentsService } from '@/services/agents'
+import { projectsService } from '@/services/projects'
 import { ApiError } from '@/services/api'
 import type { AgentDef } from '@/constants/agents'
+import type { ProjectSummary } from '@/types'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
-const toneMap = { nova: 'nova', signal: 'signal', ember: 'ember' } as const
+type Tone = 'nova' | 'signal' | 'ember'
+type BuilderStep = 'Identity' | 'Brain' | 'Knowledge' | 'Tools' | 'Memory' | 'Behavior'
+const steps: BuilderStep[] = ['Identity', 'Brain', 'Knowledge', 'Tools', 'Memory', 'Behavior']
+const toneMap: Record<Tone, 'nova' | 'signal' | 'ember'> = { nova: 'nova', signal: 'signal', ember: 'ember' }
+const toolOptions = ['Web search', 'Research', 'Code', 'Documents', 'APIs']
 
 export default function Agents() {
   const [agents, setAgents] = useState<AgentDef[]>([])
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ name: '', role: '', description: '', skills: '' })
-  const [creating, setCreating] = useState(false)
+  const [builderOpen, setBuilderOpen] = useState(false)
+  const [builderStep, setBuilderStep] = useState(0)
+  const [editing, setEditing] = useState<AgentDef | null>(null)
+  const [playground, setPlayground] = useState<AgentDef | null>(null)
+  const [runInput, setRunInput] = useState('')
+  const [runOutput, setRunOutput] = useState<string | null>(null)
+  const [runningId, setRunningId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('all')
+  const [sort, setSort] = useState<'name' | 'role'>('name')
+  const [builder, setBuilder] = useState({ name: '', role: '', description: '', skills: '', color: 'nova' as Tone, model: 'Default model', reasoning: 'Balanced', instructions: '', projectId: '', tools: [] as string[], memory: false, tone: 'Clear', autonomy: 'Suggest first', responseStyle: 'Structured' })
+  const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const loadAgents = async () => {
-    setLoading(true)
-    try {
-      setAgents(await agentsService.list())
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not load agents.')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const loadAgents = async () => { setLoading(true); try { setAgents(await agentsService.list()) } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not load agents.') } finally { setLoading(false) } }
+  useEffect(() => { void loadAgents(); projectsService.list().then(setProjects).catch(() => setProjects([])) }, [])
 
-  useEffect(() => {
-    loadAgents()
-  }, [])
+  const filteredAgents = useMemo(() => agents.filter((agent) => (roleFilter === 'all' || agent.role === roleFilter) && `${agent.name} ${agent.role} ${agent.skills.join(' ')}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === 'name' ? a.name.localeCompare(b.name) : a.role.localeCompare(b.role)), [agents, roleFilter, search, sort])
+  const roles = [...new Set(agents.map((agent) => agent.role))]
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setCreating(true)
-    setError(null)
-    try {
-      const created = await agentsService.create({
-        name: form.name,
-        role: form.role,
-        description: form.description,
-        skills: form.skills.split(',').map((s) => s.trim()).filter(Boolean),
-        color: 'nova',
-      })
-      setAgents((prev) => [...prev, created])
-      setShowForm(false)
-      setForm({ name: '', role: '', description: '', skills: '' })
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not create that agent.')
-    } finally {
-      setCreating(false)
-    }
-  }
+  const openBuilder = (agent?: AgentDef) => { setEditing(agent || null); setBuilderStep(0); setBuilder(agent ? { name: agent.name, role: agent.role, description: agent.description, skills: agent.skills.join(', '), color: agent.color, model: 'Default model', reasoning: 'Balanced', instructions: '', projectId: '', tools: [], memory: false, tone: 'Clear', autonomy: 'Suggest first', responseStyle: 'Structured' } : { name: '', role: '', description: '', skills: '', color: 'nova', model: 'Default model', reasoning: 'Balanced', instructions: '', projectId: '', tools: [], memory: false, tone: 'Clear', autonomy: 'Suggest first', responseStyle: 'Structured' }); setBuilderOpen(true) }
+  const updateBuilder = (key: string, value: string | boolean | string[]) => setBuilder((current) => ({ ...current, [key]: value }))
+  const saveAgent = async (event: React.FormEvent) => { event.preventDefault(); setSaving(true); setError(null); try { const payload = { name: builder.name, role: builder.role, description: builder.description, skills: builder.skills.split(',').map((skill) => skill.trim()).filter(Boolean), color: builder.color }; const saved = editing ? await agentsService.update(editing.id, payload) : await agentsService.create(payload); setAgents((current) => editing ? current.map((agent) => agent.id === saved.id ? saved : agent) : [...current, saved]); setBuilderOpen(false) } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not save that agent.') } finally { setSaving(false) } }
+  const duplicateAgent = async (agent: AgentDef) => { try { const copy = await agentsService.create({ ...agent, id: undefined, name: `${agent.name} copy` }); setAgents((current) => [...current, copy]) } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not duplicate that agent.') } }
+  const deleteAgent = async (agent: AgentDef) => { setDeletingId(agent.id); try { await agentsService.remove(agent.id); setAgents((current) => current.filter((item) => item.id !== agent.id)) } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not delete that agent.') } finally { setDeletingId(null) } }
+  const runAgent = async () => { if (!playground || !runInput.trim()) return; setRunningId(playground.id); setRunOutput(null); try { const result = await agentsService.run(playground.id, runInput.trim()); setRunOutput(result.result) } catch (err) { setError(err instanceof ApiError ? err.message : 'Could not run this agent.') } finally { setRunningId(null) } }
 
-  return (
-    <div className="mx-auto max-w-7xl px-5 md:px-8 py-8">
-      <PageHeader
-        eyebrow="Agent builder"
-        title="Agents"
-        description="Your built-in specialists, plus any custom agents you've configured with their own goals and tools."
-        action={<Button icon={<Plus size={16} />} onClick={() => setShowForm((s) => !s)}>Build an agent</Button>}
-      />
-
-      {error && <p className="mb-4 text-sm text-ember">{error}</p>}
-
-      {showForm && (
-        <Card className="p-5 mb-6">
-          <form className="grid gap-3 sm:grid-cols-2" onSubmit={handleCreate}>
-            <input
-              required
-              placeholder="Agent name"
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-nova/60"
-            />
-            <input
-              required
-              placeholder="Role (e.g. Drafts contracts)"
-              value={form.role}
-              onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
-              className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-nova/60"
-            />
-            <textarea
-              required
-              placeholder="Description"
-              value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-              className="sm:col-span-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-nova/60"
-              rows={2}
-            />
-            <input
-              placeholder="Skills, comma separated"
-              value={form.skills}
-              onChange={(e) => setForm((f) => ({ ...f, skills: e.target.value }))}
-              className="sm:col-span-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-text placeholder:text-text-faint focus:outline-none focus:border-nova/60"
-            />
-            <div className="sm:col-span-2 flex gap-2">
-              <Button type="submit" size="sm" disabled={creating}>{creating ? 'Creating…' : 'Create agent'}</Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setShowForm(false)}>Cancel</Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {loading && <p className="text-sm text-text-faint">Loading agents…</p>}
-        {agents.map((a) => (
-          <Card key={a.id} className="p-5 hover:border-nova/40 transition-colors">
-            <div className="flex items-start justify-between">
-              <Badge tone={toneMap[a.color]}>{a.role}</Badge>
-              <button className="text-text-faint hover:text-text transition-colors" aria-label={`Configure ${a.name}`}>
-                <Settings2 size={15} />
-              </button>
-            </div>
-            <h3 className="mt-3.5 font-display text-base font-semibold text-text">{a.name}</h3>
-            <p className="mt-2 text-sm text-text-faint leading-relaxed">{a.description}</p>
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              {a.skills.map((s) => (
-                <li key={s} className="rounded-md bg-surface-2 px-2 py-1 text-[0.68rem] text-text-muted">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ))}
-
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border p-5 min-h-[220px] text-text-faint hover:border-nova/40 hover:text-nova transition-colors"
-        >
-          <Plus size={22} />
-          <span className="text-sm">Build a custom agent</span>
-        </button>
-      </div>
-    </div>
-  )
+  return <div className="min-h-full bg-[radial-gradient(circle_at_15%_0%,#263d55_0%,transparent_30%),radial-gradient(circle_at_90%_15%,#30204d_0%,transparent_28%),linear-gradient(135deg,#090d15_0%,#111722_55%,#0b1719_100%)] px-4 py-5 md:px-8 md:py-8"><div className="mx-auto max-w-[1480px]">
+    <header className="mb-8 flex flex-col gap-5 border-b border-white/10 pb-7 lg:flex-row lg:items-end lg:justify-between"><div><Eyebrow>Autonomous AI workforce</Eyebrow><h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-white md:text-5xl">Agent Command Center</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-text-muted">Assemble specialists, test their thinking, and give every task the right operator.</p></div><Button icon={<Plus size={16} />} onClick={() => openBuilder()}>Build an agent</Button></header>
+    {error && <div className="mb-5 flex items-center gap-2 rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-ember"><CircleAlert size={16} />{error}<button type="button" onClick={() => setError(null)} className="ml-auto"><X size={15} /></button></div>}
+    <div className="mb-6 grid gap-3 sm:grid-cols-3"><Stat icon={<Users size={16} />} label="Available operators" value={loading ? '—' : String(agents.length)} tone="nova" /><Stat icon={<Activity size={16} />} label="Live execution" value={runningId ? 'Active' : 'Standby'} tone="signal" /><Stat icon={<Network size={16} />} label="Agent teams" value="Integration ready" tone="ember" /></div>
+    <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div className="flex flex-1 flex-wrap items-center gap-2"><div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-xl border border-white/10 bg-white/[.035] px-3 py-2.5 focus-within:border-nova/60"><Search size={15} className="text-text-faint" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search agents, skills, roles" className="w-full bg-transparent text-sm text-white outline-none placeholder:text-text-faint" /></div><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} className="rounded-xl border border-white/10 bg-white/[.035] px-3 py-2.5 text-xs text-text-muted outline-none"><option value="all">All roles</option>{roles.map((role) => <option key={role} value={role}>{role}</option>)}</select><select value={sort} onChange={(event) => setSort(event.target.value as 'name' | 'role')} className="rounded-xl border border-white/10 bg-white/[.035] px-3 py-2.5 text-xs text-text-muted outline-none"><option value="name">Sort: Name</option><option value="role">Sort: Role</option></select></div><button type="button" onClick={() => openBuilder()} className="inline-flex items-center gap-2 self-end text-xs text-signal hover:text-white"><Sparkles size={14} /> Configure workforce</button></div>
+    {loading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><SkeletonCard /><SkeletonCard /><SkeletonCard /></div> : filteredAgents.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filteredAgents.map((agent) => <AgentCard key={agent.id} agent={agent} running={runningId === agent.id} onRun={() => { setPlayground(agent); setRunOutput(null) }} onEdit={() => openBuilder(agent)} onDuplicate={() => void duplicateAgent(agent)} onDelete={() => void deleteAgent(agent)} deleting={deletingId === agent.id} />)}<button type="button" onClick={() => openBuilder()} className="flex min-h-[285px] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 text-text-faint transition-colors hover:border-nova/50 hover:text-nova"><Plus size={24} /><span className="text-sm">Build a specialist</span></button></div> : <Card className="border-dashed p-14 text-center"><BrainCircuit size={32} className="mx-auto text-nova" /><h2 className="mt-4 font-display text-xl font-semibold text-white">No operators match this search</h2><p className="mt-2 text-sm text-text-faint">Try a different role or build a new specialist.</p></Card>}
+    <section className="mt-7 rounded-2xl border border-white/10 bg-white/[.03] p-5 md:p-6"><div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"><div><div className="flex items-center gap-2"><Network size={17} className="text-signal" /><h2 className="font-display text-lg font-semibold text-white">Agent Team relay</h2><Badge tone="default">Integration ready</Badge></div><p className="mt-2 max-w-2xl text-sm leading-6 text-text-faint">Coordinate specialists in a handoff workflow. Team orchestration, delegation events, and shared team persistence are not exposed by the current backend.</p></div><Button variant="secondary" disabled icon={<Users size={15} />}>Assemble a team</Button></div></section>
+    {builderOpen && <BuilderModal step={builderStep} setStep={setBuilderStep} builder={builder} update={updateBuilder} projects={projects} onClose={() => setBuilderOpen(false)} onSubmit={saveAgent} saving={saving} editing={Boolean(editing)} />}
+    {playground && <Playground agent={playground} input={runInput} setInput={setRunInput} output={runOutput} running={runningId === playground.id} onRun={() => void runAgent()} onClose={() => setPlayground(null)} />}
+  </div></div>
 }
+
+function AgentCard({ agent, running, onRun, onEdit, onDuplicate, onDelete, deleting }: { agent: AgentDef; running: boolean; onRun: () => void; onEdit: () => void; onDuplicate: () => void; onDelete: () => void; deleting: boolean }) {
+  return <Card className="group relative overflow-hidden p-5 transition-all hover:-translate-y-0.5 hover:border-nova/50 hover:shadow-[0_15px_45px_-25px_#7c5cfc]"><div className="absolute right-0 top-0 h-28 w-28 rounded-full bg-nova/10 blur-3xl" /><div className="relative"><div className="flex items-start justify-between"><div className={`flex h-12 w-12 items-center justify-center rounded-2xl text-lg font-semibold ${agent.color === 'signal' ? 'bg-signal/15 text-signal' : agent.color === 'ember' ? 'bg-ember/15 text-ember' : 'bg-nova/15 text-nova'}`}>{agent.name.slice(0, 1).toUpperCase()}</div><button type="button" onClick={onEdit} className="rounded-lg p-2 text-text-faint hover:bg-white/10 hover:text-white" aria-label={`Configure ${agent.name}`}><Settings2 size={16} /></button></div><div className="mt-4 flex items-center gap-2"><h3 className="font-display text-lg font-semibold text-white">{agent.name}</h3><span className="h-1.5 w-1.5 rounded-full bg-text-faint" title="Status metadata unavailable" /></div><p className="mt-1 text-xs text-nova">{agent.role}</p><p className="mt-3 line-clamp-2 text-sm leading-5 text-text-faint">{agent.description}</p><div className="mt-4 flex min-h-12 flex-wrap content-start gap-1.5">{agent.skills.map((skill) => <Badge key={skill} tone={toneMap[agent.color]}>{skill}</Badge>)}</div><div className="mt-5 flex items-center gap-2 border-t border-white/8 pt-4"><Button size="sm" className="flex-1" onClick={onRun} icon={running ? <Loader2 size={14} className="animate-spin" /> : <Zap size={14} />}>{running ? 'Running…' : 'Test agent'}</Button><button type="button" onClick={onDuplicate} className="rounded-lg border border-white/10 p-2 text-text-faint hover:border-nova/40 hover:text-white" aria-label={`Duplicate ${agent.name}`}><Copy size={15} /></button><button type="button" onClick={onDelete} disabled={deleting} className="rounded-lg border border-white/10 p-2 text-text-faint hover:border-ember/40 hover:text-ember" aria-label={`Delete ${agent.name}`}><Trash2 size={15} /></button></div><p className="mt-3 text-[0.65rem] text-text-faint">Current activity: backend telemetry unavailable</p></div></Card>
+}
+
+function BuilderModal({ step, setStep, builder, update, projects, onClose, onSubmit, saving, editing }: { step: number; setStep: (step: number) => void; builder: Record<string, string | boolean | string[]>; update: (key: string, value: string | boolean | string[]) => void; projects: ProjectSummary[]; onClose: () => void; onSubmit: (event: React.FormEvent) => void; saving: boolean; editing: boolean }) {
+  const value = (key: string) => builder[key] as string
+  const tools = builder.tools as string[]
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"><div className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/10 bg-[#111722] shadow-2xl"><div className="flex items-center justify-between border-b border-white/10 p-5"><div><Eyebrow>Agent builder</Eyebrow><h2 className="mt-1 font-display text-2xl font-semibold text-white">{editing ? 'Configure operator' : 'Build a specialist'}</h2></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-text-faint hover:bg-white/10 hover:text-white"><X size={18} /></button></div><div className="grid gap-6 p-5 md:grid-cols-[180px_1fr] md:p-7"><nav className="space-y-1">{steps.map((item, index) => <button type="button" key={item} onClick={() => setStep(index)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs ${step === index ? 'bg-nova/15 text-white' : 'text-text-faint hover:bg-white/5'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full border ${step === index ? 'border-nova text-nova' : 'border-white/10'}`}>{index + 1}</span>{item}</button>)}</nav><form onSubmit={onSubmit} className="min-w-0">{step === 0 && <BuilderSection title="Identity" description="Give your operator a clear remit."><Field label="Name"><input required value={value('name')} onChange={(event) => update('name', event.target.value)} placeholder="e.g. Launch Strategist" /></Field><Field label="Role"><input required value={value('role')} onChange={(event) => update('role', event.target.value)} placeholder="What is this agent responsible for?" /></Field><Field label="Personality & description"><textarea required value={value('description')} onChange={(event) => update('description', event.target.value)} rows={4} placeholder="Describe how this agent helps." /></Field><Field label="Color identity"><select value={value('color')} onChange={(event) => update('color', event.target.value)}><option value="nova">Nova</option><option value="signal">Signal</option><option value="ember">Ember</option></select></Field><Field label="Skills"><input value={value('skills')} onChange={(event) => update('skills', event.target.value)} placeholder="Research, planning, writing" /></Field></BuilderSection>}{step === 1 && <BuilderSection title="Brain" description="These controls are ready for model configuration when the backend exposes them."><Field label="Model"><select value={value('model')} onChange={(event) => update('model', event.target.value)}><option>Default model</option><option>Advanced model (integration pending)</option></select></Field><Field label="Reasoning level"><select value={value('reasoning')} onChange={(event) => update('reasoning', event.target.value)}><option>Balanced</option><option>Deep (integration pending)</option></select></Field><Field label="System instructions"><textarea value={value('instructions')} onChange={(event) => update('instructions', event.target.value)} rows={6} placeholder="Backend system-instruction persistence is not available yet." /></Field><Unavailable /></BuilderSection>}{step === 2 && <BuilderSection title="Knowledge" description="Choose the context this operator should use."><Field label="Project context"><select value={value('projectId')} onChange={(event) => update('projectId', event.target.value)}><option value="">No project selected</option>{projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></Field><div className="rounded-xl border border-white/10 bg-white/[.03] p-4 text-sm text-text-muted"><FileText size={16} className="mb-2 text-signal" />Document connections will become available when agent knowledge bindings are added to the API.</div></BuilderSection>}{step === 3 && <BuilderSection title="Tools" description="Declare the tools this operator may use."><div className="grid gap-2 sm:grid-cols-2">{toolOptions.map((tool) => <button type="button" key={tool} onClick={() => update('tools', tools.includes(tool) ? tools.filter((item) => item !== tool) : [...tools, tool])} className={`flex items-center gap-3 rounded-xl border p-3 text-left text-sm ${tools.includes(tool) ? 'border-signal bg-signal/10 text-white' : 'border-white/10 text-text-muted'}`}><ToolIcon tool={tool} />{tool}{tools.includes(tool) && <Check size={14} className="ml-auto text-signal" />}</button>)}</div><Unavailable /></BuilderSection>}{step === 4 && <BuilderSection title="Memory" description="Memory controls are shown as an integration point, not persisted without backend support."><button type="button" onClick={() => update('memory', !builder.memory)} className={`flex w-full items-center justify-between rounded-xl border p-4 text-left ${builder.memory ? 'border-signal bg-signal/10' : 'border-white/10 bg-white/[.03]'}`}><span><span className="block text-sm text-white">Long-term memory</span><span className="mt-1 block text-xs text-text-faint">Remember context across tasks</span></span><span className={`h-6 w-11 rounded-full p-1 ${builder.memory ? 'bg-signal' : 'bg-white/15'}`}><span className={`block h-4 w-4 rounded-full bg-white transition-transform ${builder.memory ? 'translate-x-5' : ''}`} /></span></button><Unavailable /></BuilderSection>}{step === 5 && <BuilderSection title="Behavior" description="Tune how the operator should respond when these controls are connected."><Field label="Tone"><select value={value('tone')} onChange={(event) => update('tone', event.target.value)}><option>Clear</option><option>Concise</option><option>Exploratory</option></select></Field><Field label="Autonomy"><select value={value('autonomy')} onChange={(event) => update('autonomy', event.target.value)}><option>Suggest first</option><option>Act when asked</option><option>Autonomous (integration pending)</option></select></Field><Field label="Response style"><select value={value('responseStyle')} onChange={(event) => update('responseStyle', event.target.value)}><option>Structured</option><option>Conversational</option><option>Brief</option></select></Field><Unavailable /></BuilderSection>}<div className="mt-7 flex items-center justify-between border-t border-white/10 pt-4"><Button type="button" variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)} icon={<ChevronLeft size={15} />}>Back</Button>{step < steps.length - 1 ? <Button type="button" onClick={() => setStep(step + 1)} iconRight={<ChevronRight size={15} />}>Next</Button> : <Button type="submit" disabled={saving} icon={saving ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create agent'}</Button>}</div></form></div></div></div>
+}
+
+function Playground({ agent, input, setInput, output, running, onRun, onClose }: { agent: AgentDef; input: string; setInput: (value: string) => void; output: string | null; running: boolean; onRun: () => void; onClose: () => void }) {
+  return <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 backdrop-blur-sm md:items-center"><div className="w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-[#111722] shadow-2xl"><div className="flex items-center justify-between border-b border-white/10 p-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-nova/15 text-nova">{agent.name.slice(0, 1)}</div><div><Eyebrow>Test playground</Eyebrow><h2 className="mt-1 font-display text-xl font-semibold text-white">{agent.name}</h2></div></div><button type="button" onClick={onClose} className="rounded-lg p-2 text-text-faint hover:bg-white/10 hover:text-white"><X size={18} /></button></div><div className="max-h-[78vh] overflow-y-auto p-5"><div className="mb-5 flex items-center gap-2 text-xs text-text-faint"><span className="h-1.5 w-1.5 rounded-full bg-text-faint" /> Real execution only · activity telemetry unavailable</div><textarea value={input} onChange={(event) => setInput(event.target.value)} rows={5} placeholder={`Give ${agent.name} a task to run...`} className="w-full resize-y rounded-xl border border-white/10 bg-black/20 p-3 text-sm leading-6 text-white outline-none focus:border-nova/60" /><div className="mt-3 flex justify-end"><Button onClick={onRun} disabled={running || !input.trim()} icon={running ? <Loader2 size={15} className="animate-spin" /> : <ArrowRight size={15} />}>{running ? 'Executing…' : 'Run agent'}</Button></div>{running && <div className="mt-5 rounded-xl border border-signal/20 bg-signal/5 p-4"><div className="flex items-center gap-2 text-sm text-signal"><Loader2 size={15} className="animate-spin" /> Agent execution in progress</div><p className="mt-2 text-xs text-text-faint">The backend exposes completion only; thinking, tool selection, and validation events are not available.</p></div>}{output && <AgentResponse output={output} />}</div></div></div>
+}
+
+function AgentResponse({ output }: { output: string }) {
+  const copyResponse = async () => { try { await navigator.clipboard.writeText(output) } catch { /* Clipboard may be unavailable in the current browser context. */ } }
+  return <div className="mt-5 overflow-hidden rounded-2xl border border-nova/30 bg-[linear-gradient(145deg,#7c5cfc12,transparent_45%),#151b29] shadow-[0_16px_40px_-28px_#7c5cfc]"><div className="flex items-center justify-between border-b border-white/10 px-4 py-3"><div><p className="text-xs font-mono uppercase tracking-[0.14em] text-nova">Agent response</p><p className="mt-1 text-[0.65rem] text-text-faint">Completed output from the selected agent</p></div><button type="button" onClick={() => void copyResponse()} className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-text-faint hover:border-nova/50 hover:text-white">Copy</button></div><div className="agent-response-markdown max-w-none px-4 py-4 text-sm leading-7 text-text"><ReactMarkdown remarkPlugins={[remarkGfm]} components={{ h1: ({ children }) => <h3 className="mb-3 mt-1 font-display text-lg font-semibold text-white">{children}</h3>, h2: ({ children }) => <h4 className="mb-2 mt-5 font-display text-base font-semibold text-white">{children}</h4>, h3: ({ children }) => <h5 className="mb-2 mt-4 font-medium text-white">{children}</h5>, ul: ({ children }) => <ul className="my-3 list-disc space-y-1 pl-5 marker:text-signal">{children}</ul>, ol: ({ children }) => <ol className="my-3 list-decimal space-y-1 pl-5 marker:text-signal">{children}</ol>, blockquote: ({ children }) => <blockquote className="my-3 border-l-2 border-signal pl-3 text-text-muted">{children}</blockquote>, pre: ({ children }) => <pre className="my-4 overflow-x-auto rounded-xl border border-white/10 bg-[#090d15] p-4 text-xs leading-6 text-[#d8d6e8]">{children}</pre>, code: ({ children, className }) => <code className={className ? className : 'rounded bg-white/10 px-1.5 py-0.5 text-[0.85em] text-signal'}>{children}</code>, a: ({ children, href }) => <a href={href} target="_blank" rel="noreferrer" className="text-signal underline underline-offset-2">{children}</a> }}>{output}</ReactMarkdown></div></div>
+}
+
+function BuilderSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) { return <div><h3 className="font-display text-xl font-semibold text-white">{title}</h3><p className="mt-1 text-sm text-text-faint">{description}</p><div className="mt-5 space-y-4">{children}</div></div> }
+function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-xs text-text-faint">{label}<span className="mt-2 block [&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-white/10 [&>input]:bg-black/20 [&>input]:px-3 [&>input]:py-2.5 [&>input]:text-sm [&>input]:text-white [&>input]:outline-none [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-white/10 [&>textarea]:bg-black/20 [&>textarea]:p-3 [&>textarea]:text-sm [&>textarea]:text-white [&>textarea]:outline-none [&>select]:w-full [&>select]:rounded-xl [&>select]:border [&>select]:border-white/10 [&>select]:bg-surface-2 [&>select]:px-3 [&>select]:py-2.5 [&>select]:text-sm [&>select]:text-white [&>select]:outline-none">{children}</span></label> }
+function Unavailable() { return <p className="rounded-lg border border-ember/20 bg-ember/5 p-3 text-xs leading-5 text-text-faint">This setting is ready in the builder UI but is not persisted by the current agents API.</p> }
+function ToolIcon({ tool }: { tool: string }) { return tool === 'Code' ? <Code2 size={16} className="text-nova" /> : tool === 'Documents' ? <FileText size={16} className="text-signal" /> : tool === 'Research' ? <FlaskConical size={16} className="text-ember" /> : tool === 'APIs' ? <Layers3 size={16} className="text-nova" /> : <Globe2 size={16} className="text-signal" /> }
+function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: Tone }) { return <Card className="relative overflow-hidden p-4"><div className={`absolute right-0 top-0 h-20 w-20 rounded-full blur-2xl ${tone === 'signal' ? 'bg-signal/10' : tone === 'ember' ? 'bg-ember/10' : 'bg-nova/10'}`} /><div className={`flex items-center gap-2 text-xs ${tone === 'signal' ? 'text-signal' : tone === 'ember' ? 'text-ember' : 'text-nova'}`}>{icon}{label}</div><p className="mt-2 font-display text-xl text-white">{value}</p></Card> }
+function SkeletonCard() { return <Card className="min-h-[285px] animate-pulse p-5"><div className="h-12 w-12 rounded-2xl bg-white/10" /><div className="mt-5 h-5 w-2/3 rounded bg-white/10" /><div className="mt-4 h-3 w-full rounded bg-white/8" /><div className="mt-2 h-3 w-4/5 rounded bg-white/8" /></Card> }
+
+

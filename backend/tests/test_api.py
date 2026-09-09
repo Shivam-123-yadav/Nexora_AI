@@ -24,3 +24,18 @@ class ApiSmokeTests(APITestCase):
     def test_notifications_endpoint(self):
         resp = self.client.get(reverse("notification-list"))
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+    def test_me_endpoint_patch_updates_name_and_avatar_color(self):
+        resp = self.client.patch(
+            reverse("auth-me"),
+            {"name": "Updated Name", "avatar_color": "azure"},
+            format="json",
+        )
+
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["name"], "Updated Name")
+        self.assertEqual(resp.data["avatarColor"], "azure")
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.name, "Updated Name")
+        self.assertEqual(self.user.avatar_color, "azure")

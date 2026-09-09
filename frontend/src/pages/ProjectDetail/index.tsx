@@ -78,7 +78,7 @@ export default function ProjectDetail() {
   return (
     <div className="min-w-0">
       <div className="border-b border-border bg-surface/80 px-5 py-5 md:px-8">
-        <div className="mx-auto max-w-7xl">
+        <div className="mx-auto max-w-[1600px]">
           <Link to="/app/projects" className="mb-4 inline-flex items-center gap-2 text-sm text-text-faint hover:text-text">
             <ArrowLeft size={15} /> Projects
           </Link>
@@ -93,10 +93,10 @@ export default function ProjectDetail() {
         </div>
       </div>
 
-      {error && <div className="mx-auto mt-5 max-w-7xl px-5 text-sm text-ember md:px-8">{error}</div>}
+      {error && <div className="mx-auto mt-5 max-w-[1600px] px-5 text-sm text-ember md:px-8">{error}</div>}
 
-      <div className="mx-auto grid max-w-7xl gap-5 px-5 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-void">
+      <div className="mx-auto grid max-w-[1600px] gap-5 px-5 py-6 md:px-8 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-h-[calc(100vh-12rem)] min-w-0 overflow-hidden rounded-2xl border border-border bg-void">
           <Workspace projectId={projectId} />
         </div>
 

@@ -13,10 +13,11 @@ export default function ModelSelector() {
   const [selected, setSelected] = useState(options[0])
 
   return (
-    <div className="relative">
+    <div className="relative z-30">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs text-text hover:border-nova/40 transition-colors"
+        type="button"
+        className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-xs text-text transition-colors hover:border-nova/40"
       >
         <selected.icon size={13} className="text-nova" />
         {selected.label}
@@ -24,7 +25,7 @@ export default function ModelSelector() {
       </button>
 
       {open && (
-        <div className="absolute bottom-full mb-2 left-0 w-64 rounded-xl border border-border bg-surface p-1.5 shadow-2xl z-30">
+        <div className="absolute bottom-full left-0 z-50 mb-2 w-64 rounded-xl border border-border bg-surface p-1.5 shadow-2xl">
           {options.map((o) => (
             <button
               key={o.id}

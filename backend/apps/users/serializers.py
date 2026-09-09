@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import User
+from .models import APIKey, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -19,3 +19,10 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["name", "avatar_color"]
+
+
+class APIKeySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = APIKey
+        fields = ["id", "name", "prefix", "created_at", "revoked_at"]
+        read_only_fields = fields

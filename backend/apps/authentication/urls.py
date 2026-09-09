@@ -28,6 +28,8 @@ from .views import (
     LoginView,
     LogoutView,
     MeView,
+    PasswordChangeView,
+    SettingsView,
     OAuthExchangeView,
     RegisterView,
 )
@@ -57,6 +59,8 @@ urlpatterns = [
         MeView.as_view(),
         name="auth-me",
     ),
+    path("settings", SettingsView.as_view(), name="auth-settings"),
+    path("password", PasswordChangeView.as_view(), name="auth-password"),
 
     path(
         "refresh",

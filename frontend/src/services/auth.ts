@@ -68,6 +68,9 @@ export const authService = {
         body: JSON.stringify(fields),
       }
     ),
+  getSettings: () => apiRequest<Record<string, unknown>>('/auth/settings'),
+  updateSettings: (settings: Record<string, unknown>) => apiRequest<Record<string, unknown>>('/auth/settings', { method: 'PATCH', body: JSON.stringify(settings) }),
+  changePassword: (currentPassword: string, newPassword: string) => apiRequest<{ detail: string }>('/auth/password', { method: 'POST', body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) }),
 
   oauthExchange: (code: string) =>
     apiRequest<OAuthTokenResponse>(

@@ -1,4 +1,5 @@
 import random
+import hashlib
 import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
@@ -28,6 +29,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     credits = models.PositiveIntegerField(default=DEFAULT_PLAN_CREDITS[PLAN_FREE])
     credit_limit = models.PositiveIntegerField(default=DEFAULT_PLAN_CREDITS[PLAN_FREE])
     avatar_color = models.CharField(max_length=20, default="nova")
+    preferences = models.JSONField(default=dict, blank=True)
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
@@ -50,3 +52,21 @@ class User(AbstractBaseUser, PermissionsMixin):
         if not self.avatar_color:
             self.avatar_color = random.choice(AVATAR_COLORS)
         super().save(*args, **kwargs)
+
+
+class APIKey(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="api_keys")
+    name = models.CharField(max_length=100, default="Nexora API key")
+    prefix = models.CharField(max_length=16)
+    key_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "user_api_keys"
+        ordering = ["-created_at"]
+
+    @staticmethod
+    def hash_key(value: str) -> str:
+        return hashlib.sha256(value.encode()).hexdigest()
