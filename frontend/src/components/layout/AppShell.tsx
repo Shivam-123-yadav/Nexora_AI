@@ -10,19 +10,19 @@ interface PageHeader {
 }
 
 const pageHeaders: Record<string, PageHeader> = {
-  '/app': { title: 'Dashboard', subtitle: 'Overview of your work' },
-  '/app/workspace': { title: 'AI Workspace', subtitle: 'Ask Nexora anything' },
+  '/app': { title: 'Overview', subtitle: 'See what needs attention next' },
+  '/app/workspace': { title: 'Chat', subtitle: 'Talk, plan, research, and create' },
   '/app/projects': { title: 'Projects' },
   '/app/documents': { title: 'Documents' },
   '/app/research': { title: 'Research' },
   '/app/coding': { title: 'Coding' },
-  '/app/image': { title: 'Image' },
+  '/app/image': { title: 'Images' },
   '/app/audio': { title: 'Audio' },
   '/app/video': { title: 'Video' },
   '/app/agents': { title: 'Agents' },
   '/app/workflows': { title: 'Workflows' },
-  '/app/analytics': { title: 'Analytics' },
-  '/app/billing': { title: 'Billing' },
+  '/app/analytics': { title: 'Recent Activity' },
+  '/app/billing': { title: 'AI Credits' },
   '/app/settings': { title: 'Settings' },
 }
 

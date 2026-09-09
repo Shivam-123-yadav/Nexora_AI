@@ -24,8 +24,8 @@ export interface NavItem {
 }
 
 export const primaryNav: NavItem[] = [
-  { label: 'Dashboard', to: '/app', icon: LayoutDashboard },
-  { label: 'Workspace', to: '/app/workspace', icon: MessagesSquare },
+  { label: 'Overview', to: '/app', icon: LayoutDashboard },
+  { label: 'Chat', to: '/app/workspace', icon: MessagesSquare },
   { label: 'Projects', to: '/app/projects', icon: FolderKanban },
 ]
 
@@ -33,7 +33,7 @@ export const studioNav: NavItem[] = [
   { label: 'Documents', to: '/app/documents', icon: FileText },
   { label: 'Research', to: '/app/research', icon: Search },
   { label: 'Coding', to: '/app/coding', icon: Code2 },
-  { label: 'Image', to: '/app/image', icon: ImageIcon },
+  { label: 'Images', to: '/app/image', icon: ImageIcon },
   { label: 'Audio', to: '/app/audio', icon: Mic },
   { label: 'Video', to: '/app/video', icon: Clapperboard, badge: 'Beta' },
 ]
@@ -44,7 +44,7 @@ export const buildNav: NavItem[] = [
 ]
 
 export const accountNav: NavItem[] = [
-  { label: 'Analytics', to: '/app/analytics', icon: BarChart3 },
-  { label: 'Billing', to: '/app/billing', icon: CreditCard },
+  { label: 'Recent Activity', to: '/app/analytics', icon: BarChart3 },
+  { label: 'AI Credits', to: '/app/billing', icon: CreditCard },
   { label: 'Settings', to: '/app/settings', icon: Settings },
 ]

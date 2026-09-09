@@ -72,9 +72,9 @@ export default function Composer({
   return (
     <div className="border-t border-border bg-void/90 px-3 py-3 backdrop-blur sm:px-4 sm:py-4 md:px-6">
       <div className={`relative mx-auto max-w-3xl rounded-[24px] border bg-surface/95 shadow-[0_18px_50px_rgba(0,0,0,0.24)] transition-all ${dropActive ? 'border-signal shadow-[0_18px_50px_rgba(51,230,200,0.12)]' : 'border-border focus-within:border-nova/60 focus-within:shadow-[0_18px_50px_rgba(124,92,252,0.14)]'}`} onDragOver={(event) => { event.preventDefault(); setDropActive(true) }} onDragLeave={() => setDropActive(false)} onDrop={(event) => void handleDrop(event)}>
-        {dropActive && <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[24px] border border-signal bg-ink/90 text-sm text-signal backdrop-blur"><Paperclip size={16} className="mr-2" /> Drop a document into your mission</div>}
+        {dropActive && <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[24px] border border-signal bg-ink/90 text-sm text-signal backdrop-blur"><Paperclip size={16} className="mr-2" /> Drop a document into your chat</div>}
         {(document || dropError) && <div className="px-3 pt-3"><div className="flex items-center gap-3 rounded-xl border border-white/10 bg-surface-2 px-3 py-2"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-nova/10 text-nova">{dropUploading ? <Loader2 size={15} className="animate-spin" /> : <FileText size={15} />}</div>{document ? <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium text-text">{document.name}</p><p className="mt-0.5 text-[0.62rem] text-text-faint">{document.type} · {document.status}</p></div> : <p className="flex-1 text-xs text-ember">{dropError}</p>}<button type="button" onClick={removeDocument} className="rounded-md p-1 text-text-faint hover:bg-white/10 hover:text-text" aria-label="Remove attachment"><X size={14} /></button></div></div>}
-        {!value && !document && <div className="flex flex-wrap items-center gap-1.5 overflow-hidden px-3 pt-3"><span className="mr-1 shrink-0 text-[0.62rem] font-mono uppercase tracking-wider text-text-faint">Mission mode</span>{intentStarters.map(([label, prompt]) => <button type="button" key={label} onClick={() => setValue(prompt)} disabled={disabled} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1 text-[0.65rem] text-text-muted transition-colors hover:border-nova/50 hover:text-white disabled:opacity-40">{label}</button>)}</div>}
+        {!value && !document && <div className="flex flex-wrap items-center gap-1.5 overflow-hidden px-3 pt-3"><span className="mr-1 shrink-0 text-[0.62rem] font-mono uppercase tracking-wider text-text-faint">Quick starters</span>{intentStarters.map(([label, prompt]) => <button type="button" key={label} onClick={() => setValue(prompt)} disabled={disabled} className="rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1 text-[0.65rem] text-text-muted transition-colors hover:border-nova/50 hover:text-white disabled:opacity-40">{label}</button>)}</div>}
         <textarea
           value={value}
           onChange={handleInput}
@@ -82,7 +82,7 @@ export default function Composer({
           onKeyDown={handleKeyDown}
           rows={1}
           placeholder={placeholder}
-          aria-label="Mission composer"
+          aria-label="Chat composer"
           className="max-h-36 min-h-14 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-2 text-sm leading-6 text-text placeholder:text-text-faint focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         />
         <div className="flex items-center justify-between gap-2 px-2 sm:px-3 pb-2.5">
@@ -102,7 +102,7 @@ export default function Composer({
           </button>
         </div>
       </div>
-      <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between gap-3 text-[0.62rem] text-text-faint"><span className="flex items-center gap-1.5"><Sparkles size={10} className="text-signal" /> Mission context is ready</span><span className="hidden sm:inline">Enter Send · Shift + Enter New line</span></div>
+      <div className="mx-auto mt-2 flex max-w-3xl items-center justify-between gap-3 text-[0.62rem] text-text-faint"><span className="flex items-center gap-1.5"><Sparkles size={10} className="text-signal" /> Workspace context is ready</span><span className="hidden sm:inline">Enter Send · Shift + Enter New line</span></div>
     </div>
   )
 }

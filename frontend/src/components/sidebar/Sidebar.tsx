@@ -108,7 +108,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileO
       <div className="px-3 pt-4">
         <button className="flex w-full items-center justify-center gap-2 rounded-xl bg-nova px-3 py-2.5 text-sm font-medium text-white hover:bg-nova-dim transition-colors shadow-[0_0_0_1px_#7c5cfc4d,0_8px_24px_-8px_#7c5cfc80]">
           <Plus size={16} />
-          {!sidebarCollapsed && 'New task'}
+          {!sidebarCollapsed && 'New chat'}
         </button>
       </div>
 
@@ -175,7 +175,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileO
         {!sidebarCollapsed && (
           <div className="mb-2 rounded-xl border border-border bg-surface px-3 py-2.5">
             <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-text-muted">Credits</span>
+              <span className="text-text-muted">AI Credits</span>
               <span className="font-mono text-text">{user.credits.toLocaleString('en-IN')}</span>
             </div>
             <div className="h-1.5 w-full rounded-full bg-surface-2 overflow-hidden">
