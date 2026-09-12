@@ -13,11 +13,17 @@ class Notification(models.Model):
     message = models.TextField(blank=True)
     type = models.CharField(max_length=20, choices=NOTIFICATION_TYPE_CHOICES, default="info")
     is_read = models.BooleanField(default=False)
+    action_url = models.CharField(max_length=500, blank=True, default="")
+    metadata = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = "notifications"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "is_read", "created_at"]),
+            models.Index(fields=["user", "type", "created_at"]),
+        ]
 
     def __str__(self):
         return self.title

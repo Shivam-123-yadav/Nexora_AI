@@ -1,5 +1,8 @@
 import { Search, Bell, Sparkles, Menu } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { notificationsService, type NotificationItem } from '@/services/notifications'
 
 export default function Topbar({
   title,
@@ -15,7 +18,34 @@ export default function Topbar({
   onSearchChange?: (value: string) => void
 }) {
   const { user } = useAuth()
+  const navigate = useNavigate()
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [open, setOpen] = useState(false)
+  const notificationRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    void notificationsService.list().then(setNotifications).catch(() => setNotifications([]))
+  }, [])
+
+  useEffect(() => {
+    const close = (event: MouseEvent) => {
+      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
+
   if (!user) return null
+
+  const unread = notifications.filter((item) => !item.is_read).length
+  const markRead = async (item: NotificationItem) => {
+    if (!item.is_read) {
+      await notificationsService.markRead(item.id)
+      setNotifications((current) => current.map((row) => row.id === item.id ? { ...row, is_read: true } : row))
+    }
+    if (item.action_url) navigate(item.action_url)
+    setOpen(false)
+  }
 
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border bg-void/85 backdrop-blur px-3 sm:px-5 md:px-8">
@@ -54,10 +84,16 @@ export default function Topbar({
           <Sparkles size={13} />
           {user.plan}
         </button>
-        <button className="relative rounded-lg p-2 text-text-faint hover:text-text hover:bg-white/5 transition-colors">
-          <Bell size={17} />
-          <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-signal" />
-        </button>
+        <div ref={notificationRef} className="relative">
+          <button type="button" aria-label="Notifications" aria-expanded={open} onClick={() => setOpen((current) => !current)} className="relative rounded-lg p-2 text-text-faint hover:bg-white/5 hover:text-text transition-colors">
+            <Bell size={17} />
+            {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-signal px-1 text-[0.58rem] font-bold text-void">{unread > 9 ? '9+' : unread}</span>}
+          </button>
+          {open && <div className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl shadow-black/40">
+            <div className="flex items-center justify-between border-b border-border-soft px-4 py-3"><div><p className="font-display text-sm font-semibold text-white">Notifications</p><p className="text-[0.68rem] text-text-faint">{unread ? `${unread} unread` : 'All caught up'}</p></div><button type="button" onClick={() => navigate('/app/notifications')} className="text-xs text-nova hover:text-white">View all</button></div>
+            <div className="max-h-80 overflow-y-auto">{notifications.slice(0, 5).map((item) => <button type="button" key={item.id} onClick={() => void markRead(item)} className={`block w-full border-b border-border-soft px-4 py-3 text-left transition hover:bg-white/5 ${item.is_read ? 'opacity-65' : ''}`}><div className="flex gap-3"><span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.is_read ? 'bg-text-faint' : 'bg-signal'}`} /><div className="min-w-0"><p className="truncate text-sm font-medium text-white">{item.title}</p><p className="mt-0.5 line-clamp-2 text-xs leading-5 text-text-muted">{item.message}</p><p className="mt-1 text-[0.65rem] text-text-faint">{new Date(item.created_at).toLocaleString()}</p></div></div></button>)}{!notifications.length && <p className="px-4 py-8 text-center text-xs text-text-faint">No notifications yet.</p>}</div>
+          </div>}
+        </div>
         <div
           className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white"
           style={{ backgroundColor: user.avatarColor }}

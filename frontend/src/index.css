@@ -78,6 +78,15 @@ body {
   background-size: 48px 48px;
 }
 
+.bg-admin-grid {
+  background-color: var(--color-void);
+  background-image:
+    linear-gradient(to right, #ffffff04 1px, transparent 1px),
+    linear-gradient(to bottom, #ffffff04 1px, transparent 1px),
+    radial-gradient(circle at 50% -20%, #7c5cfc0d, transparent 42%);
+  background-size: 56px 56px, 56px 56px, 100% 100%;
+}
+
 .text-gradient-nova {
   background: linear-gradient(100deg, #f3f2f8 10%, #b9a4ff 45%, #33e6c8 90%);
   -webkit-background-clip: text;

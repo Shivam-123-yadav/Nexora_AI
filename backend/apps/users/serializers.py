@@ -10,13 +10,14 @@ class UserSerializer(serializers.ModelSerializer):
     planId = serializers.CharField(source="plan", read_only=True)
     creditLimit = serializers.IntegerField(source="credit_limit", read_only=True)
     avatarColor = serializers.CharField(source="avatar_color", read_only=True)
+    isSuperuser = serializers.BooleanField(source="is_superuser", read_only=True)
 
     def get_plan(self, obj):
         return obj.get_plan_display()
 
     class Meta:
         model = User
-        fields = ["id", "name", "email", "plan", "planId", "credits", "creditLimit", "avatarColor"]
+        fields = ["id", "name", "email", "plan", "planId", "credits", "creditLimit", "avatarColor", "isSuperuser"]
         read_only_fields = fields
 
 

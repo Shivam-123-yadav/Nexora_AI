@@ -14,6 +14,7 @@ from .services import (
     login_and_issue_tokens,
     register_and_issue_tokens,
 )
+from apps.security.services import record_event
 
 import secrets
 
@@ -40,6 +41,7 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user, tokens = register_and_issue_tokens(serializer, request=request)
+        record_event("user_signup", "success", user=user, request=request)
         return Response(
             {"user": UserSerializer(user).data, **tokens},
             status=status.HTTP_201_CREATED,
@@ -56,6 +58,7 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
         tokens = login_and_issue_tokens(user, request=request)
+        record_event("login", "success", user=user, request=request)
         return Response({"user": UserSerializer(user).data, **tokens})
 
 
@@ -71,6 +74,7 @@ class LogoutView(APIView):
                 RefreshToken(refresh_token).blacklist()
             except TokenError:
                 pass
+        record_event("logout", "success", user=request.user, request=request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -116,6 +120,7 @@ class PasswordChangeView(APIView):
             raise serializers.ValidationError({"new_password": "Password must be at least 8 characters."})
         request.user.set_password(new_password)
         request.user.save(update_fields=["password", "updated_at"])
+        record_event("password_change", "success", user=request.user, request=request)
         return Response({"detail": "Password updated successfully."})
 
     def patch(self, request):

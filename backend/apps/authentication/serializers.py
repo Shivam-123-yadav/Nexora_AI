@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from apps.users.models import User
 from apps.users.serializers import UserSerializer
+from apps.security.services import record_event
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -35,8 +36,11 @@ class LoginSerializer(serializers.Serializer):
             password=attrs["password"],
         )
         if user is None:
+            candidate = User.objects.filter(email=attrs["email"].lower().strip()).first()
+            record_event("login", "failure", user=candidate, request=self.context.get("request"), metadata={"reason": "invalid_credentials"})
             raise serializers.ValidationError("Invalid email or password.")
         if not user.is_active:
+            record_event("login", "blocked", user=user, request=self.context.get("request"), metadata={"reason": "inactive_account"})
             raise serializers.ValidationError("This account has been deactivated.")
         attrs["user"] = user
         return attrs

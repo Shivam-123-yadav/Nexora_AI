@@ -14,6 +14,8 @@ import {
   CreditCard,
   BarChart3,
   Settings,
+  Bell,
+  LifeBuoy,
 } from 'lucide-react'
 
 export interface NavItem {
@@ -47,4 +49,6 @@ export const accountNav: NavItem[] = [
   { label: 'Recent Activity', to: '/app/analytics', icon: BarChart3 },
   { label: 'AI Credits', to: '/app/billing', icon: CreditCard },
   { label: 'Settings', to: '/app/settings', icon: Settings },
+  { label: 'Notifications', to: '/app/notifications', icon: Bell },
+  { label: 'Support', to: '/app/support', icon: LifeBuoy },
 ]

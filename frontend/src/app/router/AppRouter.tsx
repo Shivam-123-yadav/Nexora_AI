@@ -20,6 +20,10 @@ import Billing from '@/pages/Billing'
 import Analytics from '@/pages/Analytics'
 import Settings from '@/pages/Settings'
 import OAuthCallback from '@/pages/OAuthCallback'
+import AdminDashboard from '@/pages/Admin'
+import AdminRoute from '@/components/layout/AdminRoute'
+import Notifications from '@/pages/Notifications'
+import Support from '@/pages/Support'
 
 export default function AppRouter() {
   return (
@@ -28,6 +32,7 @@ export default function AppRouter() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/auth/callback" element={<OAuthCallback />} />
+      <Route path="/admin/*" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
       <Route
         path="/app"
         element={
@@ -51,6 +56,8 @@ export default function AppRouter() {
         <Route path="analytics" element={<Analytics />} handle={{ title: 'Analytics' }} />
         <Route path="billing" element={<Billing />} handle={{ title: 'Billing' }} />
         <Route path="settings" element={<Settings />} handle={{ title: 'Settings' }} />
+        <Route path="notifications" element={<Notifications />} handle={{ title: 'Notifications' }} />
+        <Route path="support" element={<Support />} handle={{ title: 'Support' }} />
       </Route>
     </Routes>
   )

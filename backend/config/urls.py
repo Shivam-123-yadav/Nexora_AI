@@ -19,10 +19,12 @@ api_patterns = [
     path("", include("apps.agents.urls")),
     path("", include("apps.workflows.urls")),
     path("billing/", include("apps.billing.urls")),
+    path("admin/", include("apps.admin_dashboard.urls")),
     path("", include("apps.subscriptions.urls")),
     path("", include("apps.credits.urls")),
     path("", include("apps.ai_usage.urls")),
     path("", include("apps.notifications.urls")),
+    path("", include("apps.support.urls")),
 ]
 
 urlpatterns = [

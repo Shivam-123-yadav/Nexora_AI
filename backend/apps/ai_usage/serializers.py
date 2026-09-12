@@ -6,7 +6,7 @@ from .models import AIUsageLog
 class AIUsageLogSerializer(serializers.ModelSerializer):
     class Meta:
         model = AIUsageLog
-        fields = ["id", "feature", "provider", "model", "tokens_used", "cost_credits", "created_at"]
+        fields = ["id", "feature", "provider", "model", "tokens_used", "input_tokens", "output_tokens", "cost_credits", "estimated_provider_cost", "request_id", "status", "duration_ms", "created_at"]
         read_only_fields = fields
 
 

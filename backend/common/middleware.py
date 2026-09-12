@@ -1,7 +1,12 @@
 import threading
 import uuid
+import logging
+
+from django.http import JsonResponse
+from django.db.utils import OperationalError, ProgrammingError
 
 _thread_locals = threading.local()
+logger = logging.getLogger(__name__)
 
 
 def get_current_user():
@@ -34,3 +39,22 @@ class RequestIDMiddleware:
         response = self.get_response(request)
         response["X-Request-ID"] = request.request_id
         return response
+
+
+class MaintenanceModeMiddleware:
+    """Keep ordinary product traffic available only when maintenance is off."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith("/api/") and not request.path.startswith(("/api/auth/", "/api/admin/")):
+            from apps.admin_dashboard.models import MaintenanceSetting
+            try:
+                setting = MaintenanceSetting.current()
+                if setting.enabled and not getattr(request.user, "is_superuser", False):
+                    return JsonResponse({"code": "MAINTENANCE", "detail": setting.message}, status=503)
+            except (OperationalError, ProgrammingError):
+                # A missing maintenance table must not take down normal APIs.
+                logger.warning("Maintenance setting unavailable; allowing request to continue.")
+        return self.get_response(request)

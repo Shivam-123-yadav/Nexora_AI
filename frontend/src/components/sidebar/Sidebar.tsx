@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Plus, PanelLeftClose, PanelLeftOpen, LogOut, FolderKanban, Trash2, X } from 'lucide-react'
+import { Plus, PanelLeftClose, PanelLeftOpen, LogOut, FolderKanban, ShieldCheck, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { clsx } from 'clsx'
 import Logo from '@/components/common/Logo'
@@ -142,6 +142,20 @@ export default function Sidebar({ mobileOpen = false, onMobileClose }: { mobileO
         <NavGroup label="Studio" items={studioNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
         <NavGroup label="Build" items={buildNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
         <NavGroup label="Account" items={accountNav} collapsed={sidebarCollapsed} onNavigate={onMobileClose} />
+        {user.isSuperuser && (
+          <div className="mb-5">
+            {!sidebarCollapsed && <div className="mb-1.5 px-3 text-[0.65rem] font-mono uppercase tracking-[0.14em] text-text-faint">Admin</div>}
+            <button
+              type="button"
+              onClick={() => { navigate('/admin'); onMobileClose?.() }}
+              title={sidebarCollapsed ? 'Admin Console' : undefined}
+              className="flex w-full items-center gap-3 rounded-lg border border-nova/20 bg-nova/10 px-3 py-2 text-sm text-[#c9baff] transition-colors hover:border-nova/40 hover:bg-nova/15"
+            >
+              <ShieldCheck size={17} className="shrink-0" />
+              {!sidebarCollapsed && <span className="truncate">Admin Console</span>}
+            </button>
+          </div>
+        )}
       </nav>
 
       {contextMenu && (

@@ -57,7 +57,10 @@ LOCAL_APPS = [
     "apps.credits",
     "apps.ai_usage",
     "apps.notifications",
+    "apps.support",
+    "apps.security",
     "apps.audit",
+    "apps.admin_dashboard",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -73,6 +76,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "common.middleware.RequestIDMiddleware",
     "common.middleware.CurrentUserMiddleware",
+    "common.middleware.MaintenanceModeMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -221,6 +225,7 @@ AI_CREDIT_COSTS = {
     "image": env.int("CREDIT_COST_IMAGE", default=50),
     "video": env.int("CREDIT_COST_VIDEO", default=100),
     "agents": env.int("CREDIT_COST_AGENTS", default=10),
+    "documents": env.int("CREDIT_COST_DOCUMENTS", default=0),
 }
 
 # ---------------------------------------------------------------------------

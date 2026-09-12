@@ -7,6 +7,7 @@ export interface User {
   credits: number
   creditLimit: number
   avatarColor: string
+  isSuperuser?: boolean
 }
 
 export interface ChatMessage {
