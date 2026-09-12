@@ -7,8 +7,20 @@ from rest_framework.views import APIView
 from common.constants import PLAN_FREE
 
 from .models import BillingTransaction, PaymentOrder, Plan
-from .serializers import BalanceSerializer, ChangePlanSerializer, PlanSerializer, TransactionSerializer
-from .services import change_plan, get_plan_upgrade_response
+from .serializers import (
+    BalanceSerializer,
+    ChangePlanSerializer,
+    CreateOrderSerializer,
+    PlanSerializer,
+    TransactionSerializer,
+    VerifyPaymentSerializer,
+)
+from .services import (
+    change_plan,
+    create_razorpay_order,
+    get_plan_upgrade_response,
+    verify_and_settle_razorpay_payment,
+)
 from apps.credits.services import CreditService
 
 
@@ -41,6 +53,8 @@ class ChangePlanView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if request.user.is_superuser:
+            return Response({"message": "Admin accounts do not require payment.", "unlimited": True})
         serializer = ChangePlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -66,6 +80,8 @@ class CheckoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if request.user.is_superuser:
+            return Response({"message": "Admin accounts do not require payment.", "unlimited": True})
         serializer = ChangePlanSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -99,6 +115,48 @@ class CheckoutView(APIView):
         change_plan(request.user, plan.id)
         response["status"] = "activated"
         return Response(response)
+
+
+class CreateOrderView(APIView):
+    """POST /api/billing/create-order {plan_id}"""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.is_superuser:
+            return Response({"message": "Admin accounts do not require payment.", "unlimited": True})
+        serializer = CreateOrderSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        plan = Plan.objects.get(id=serializer.validated_data["plan_id"])
+        _, response = create_razorpay_order(request.user, plan)
+        return Response(response)
+
+
+class VerifyPaymentView(APIView):
+    """POST /api/billing/verify-payment with Razorpay checkout response fields."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.user.is_superuser:
+            return Response({"message": "Admin accounts do not require payment.", "unlimited": True})
+        serializer = VerifyPaymentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payment_order = verify_and_settle_razorpay_payment(
+            request.user,
+            order_id=serializer.validated_data["razorpay_order_id"],
+            payment_id=serializer.validated_data["razorpay_payment_id"],
+            signature=serializer.validated_data["razorpay_signature"],
+            plan_id=serializer.validated_data["plan_id"],
+        )
+        return Response(
+            {
+                "status": "activated",
+                "plan_id": payment_order.plan_id,
+                "payment_id": payment_order.razorpay_payment_id,
+                "order_id": payment_order.provider_order_id,
+            }
+        )
 
 
 class PlanListView(ListAPIView):

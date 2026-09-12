@@ -17,6 +17,7 @@ class Plan(models.Model):
     features = models.JSONField(default=list)
     credit_allowance = models.PositiveIntegerField()
     highlighted = models.BooleanField(default=False)
+    amount_paise = models.PositiveIntegerField(default=0)
 
     class Meta:
         db_table = "billing_plans"
@@ -53,6 +54,11 @@ class BillingTransaction(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="completed")
     provider = models.CharField(max_length=50, blank=True, default="")
     reference = models.CharField(max_length=255, blank=True, null=True, unique=True)
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, null=True, blank=True, related_name="transactions")
+    amount_paise = models.PositiveIntegerField(default=0)
+    currency = models.CharField(max_length=3, default="INR")
+    payment_id = models.CharField(max_length=255, blank=True, default="")
+    order_id = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -80,6 +86,10 @@ class PaymentOrder(models.Model):
     amount_display = models.CharField(max_length=30)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     provider_order_id = models.CharField(max_length=255, blank=True, default="")
+    amount_paise = models.PositiveIntegerField(default=0)
+    currency = models.CharField(max_length=3, default="INR")
+    razorpay_payment_id = models.CharField(max_length=255, blank=True, default="")
+    razorpay_signature = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

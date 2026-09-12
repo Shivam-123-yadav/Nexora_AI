@@ -12,6 +12,10 @@ from .models import CreditLedger
 
 class CreditService:
     @staticmethod
+    def is_unlimited(user) -> bool:
+        return bool(getattr(user, "is_superuser", False))
+
+    @staticmethod
     def _cost(feature: str) -> int:
         try:
             amount = int(settings.AI_CREDIT_COSTS[feature])
@@ -28,6 +32,8 @@ class CreditService:
     @classmethod
     @transaction.atomic
     def ensure_current_period(cls, user):
+        if cls.is_unlimited(user):
+            return user
         locked_user = type(user).objects.select_for_update().get(pk=user.pk)
         now = timezone.now()
         if cls._same_month(locked_user.credit_period_started_at, now):
@@ -50,6 +56,17 @@ class CreditService:
 
     @classmethod
     def get_balance(cls, user):
+        if cls.is_unlimited(user):
+            return {
+                "plan": "Admin",
+                "credits": None,
+                "limit": None,
+                "credits_used": None,
+                "billing_cycle": "unlimited",
+                "period_started_at": None,
+                "unlimited": True,
+                "billing_required": False,
+            }
         user = cls.ensure_current_period(user)
         return {
             "plan": user.plan,
@@ -58,10 +75,14 @@ class CreditService:
             "credits_used": cls.credits_used(user),
             "billing_cycle": "monthly",
             "period_started_at": user.credit_period_started_at,
+            "unlimited": False,
+            "billing_required": True,
         }
 
     @staticmethod
     def credits_used(user) -> int:
+        if CreditService.is_unlimited(user):
+            return 0
         period_started_at = getattr(user, "credit_period_started_at", None)
         queryset = BillingTransaction.objects.filter(user=user, transaction_type="debit", status="completed")
         if period_started_at:
@@ -75,6 +96,8 @@ class CreditService:
     def has_enough_credits(cls, user, amount: int) -> bool:
         if amount <= 0:
             raise ValueError("amount must be positive")
+        if cls.is_unlimited(user):
+            return True
         user = cls.ensure_current_period(user)
         return user.credits >= amount
 
@@ -91,6 +114,8 @@ class CreditService:
         reference: str | None = None,
         status: str = "completed",
     ) -> BillingTransaction:
+        if cls.is_unlimited(user):
+            return None
         locked_user = type(user).objects.select_for_update().get(pk=user.pk)
         return cls._create_records(
             locked_user,
@@ -139,6 +164,8 @@ class CreditService:
     def deduct_credits(cls, user, amount: int, reason: str, *, reference: str | None = None, provider: str = ""):
         if amount <= 0:
             raise ValueError("amount must be positive")
+        if cls.is_unlimited(user):
+            return None
         cls.ensure_current_period(user)
         if reference:
             existing = BillingTransaction.objects.filter(user=user, reference=reference).first()
@@ -160,6 +187,8 @@ class CreditService:
     def add_credits(cls, user, amount: int, reason: str, *, reference: str | None = None, provider: str = ""):
         if amount <= 0:
             raise ValueError("amount must be positive")
+        if cls.is_unlimited(user):
+            return None
         if reference:
             existing = BillingTransaction.objects.filter(user=user, reference=reference).first()
             if existing:
@@ -170,6 +199,8 @@ class CreditService:
     def refund_credits(cls, user, amount: int, reason: str, *, reference: str | None = None, provider: str = ""):
         if amount <= 0:
             raise ValueError("amount must be positive")
+        if cls.is_unlimited(user):
+            return None
         if reference:
             existing = BillingTransaction.objects.filter(user=user, reference=reference).first()
             if existing:
@@ -177,7 +208,20 @@ class CreditService:
         return cls.create_transaction(user, amount, reason, "refund", provider=provider, reference=reference)
 
     @classmethod
-    def activate_plan(cls, user, plan, *, reference: str):
+    def activate_plan(
+        cls,
+        user,
+        plan,
+        *,
+        reference: str,
+        provider: str = "",
+        payment_id: str = "",
+        order_id: str = "",
+        amount_paise: int = 0,
+        currency: str = "INR",
+    ):
+        if cls.is_unlimited(user):
+            return user
         with transaction.atomic():
             locked_user = type(user).objects.select_for_update().get(pk=user.pk)
             if BillingTransaction.objects.filter(user=locked_user, reference=reference).exists():
@@ -195,6 +239,12 @@ class CreditService:
                 transaction_type="subscription",
                 balance_before=before,
                 balance_after=plan.credit_allowance,
+                provider=provider,
+                plan=plan,
+                amount_paise=amount_paise,
+                currency=currency,
+                payment_id=payment_id,
+                order_id=order_id,
                 reference=reference,
             )
             CreditLedger.objects.create(

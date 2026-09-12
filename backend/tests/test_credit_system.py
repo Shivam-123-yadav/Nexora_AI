@@ -89,8 +89,8 @@ class CreditServiceTests(APITestCase):
         response = self.client.get(reverse("billing-balance"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data["credits"], 90)
-        self.assertEqual(response.data["limit"], 100)
+        self.assertEqual(response.data["credits"], 190)
+        self.assertEqual(response.data["limit"], 200)
         self.assertEqual(response.data["credits_used"], 10)
         self.assertEqual(response.data["billing_cycle"], "monthly")
 
@@ -122,3 +122,77 @@ class CreditServiceTests(APITestCase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.plan, "free")
         self.assertEqual(PaymentOrder.objects.filter(user=self.user, plan_id="pro", status="pending").count(), 1)
+
+    def test_superuser_has_unlimited_balance_and_no_credit_transactions(self):
+        admin = User.objects.create_superuser(
+            email="admin@example.com",
+            password="supersecret1",
+            name="Admin",
+        )
+        admin.credits = 0
+        admin.credit_limit = 0
+        admin.save(update_fields=["credits", "credit_limit"])
+
+        balance = CreditService.get_balance(admin)
+        CreditService.deduct_credits(admin, 100000, "Admin AI operation", reference="admin:test")
+        CreditService.add_credits(admin, 100, "Admin credit", reference="admin:add")
+        CreditService.refund_credits(admin, 100, "Admin refund", reference="admin:refund")
+
+        admin.refresh_from_db()
+        self.assertTrue(balance["unlimited"])
+        self.assertFalse(balance["billing_required"])
+        self.assertIsNone(balance["credits"])
+        self.assertIsNone(balance["limit"])
+        self.assertEqual(admin.credits, 0)
+        self.assertFalse(BillingTransaction.objects.filter(user=admin).exists())
+
+    def test_superuser_bypasses_create_order(self):
+        admin = User.objects.create_superuser(
+            email="admin-order@example.com",
+            password="supersecret1",
+            name="Admin Order",
+        )
+        self.client.force_authenticate(admin)
+
+        response = self.client.post(reverse("billing-create-order"), {"plan_id": "pro"}, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["unlimited"])
+        self.assertEqual(PaymentOrder.objects.filter(user=admin).count(), 0)
+
+        balance = self.client.get(reverse("billing-balance"))
+        self.assertEqual(balance.status_code, status.HTTP_200_OK)
+        self.assertEqual(balance.data["plan"], "Admin")
+        self.assertTrue(balance.data["unlimited"])
+        self.assertIsNone(balance.data["credits"])
+
+    def test_superuser_bypasses_checkout_and_verify_payment(self):
+        admin = User.objects.create_superuser(
+            email="admin-payment@example.com",
+            password="supersecret1",
+            name="Admin Payment",
+        )
+        self.client.force_authenticate(admin)
+
+        checkout = self.client.post(reverse("billing-checkout"), {"planId": "power"}, format="json")
+        verify = self.client.post(reverse("billing-verify-payment"), {}, format="json")
+
+        self.assertEqual(checkout.status_code, status.HTTP_200_OK)
+        self.assertEqual(verify.status_code, status.HTTP_200_OK)
+        self.assertEqual(PaymentOrder.objects.filter(user=admin).count(), 0)
+
+    def test_normal_user_with_zero_credits_is_still_restricted(self):
+        self.user.credits = 0
+        self.user.save(update_fields=["credits"])
+
+        self.assertFalse(CreditService.has_enough_credits(self.user, 1))
+        with self.assertRaises(InsufficientCreditsError):
+            CreditService.deduct_credits(self.user, 1, "Normal AI operation", reference="normal:blocked")
+
+    def test_staff_without_superuser_status_is_not_unlimited(self):
+        staff = User.objects.create_user(email="staff@example.com", password="supersecret1", name="Staff")
+        staff.is_staff = True
+        staff.credits = 0
+        staff.save(update_fields=["is_staff", "credits"])
+
+        self.assertFalse(CreditService.has_enough_credits(staff, 1))

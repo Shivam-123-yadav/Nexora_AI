@@ -227,6 +227,9 @@ AI_CREDIT_COSTS = {
 # Billing
 # ---------------------------------------------------------------------------
 BILLING_WEBHOOK_SECRET = env("BILLING_WEBHOOK_SECRET", default="")
+RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID", default="")
+RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET", default="")
+RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET", default="")
 
 # ---------------------------------------------------------------------------
 # Logging

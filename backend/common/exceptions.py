@@ -29,6 +29,18 @@ class GenerationFailedError(ServiceError):
     default_code = "generation_failed"
 
 
+class PaymentVerificationError(ServiceError):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "Payment verification failed."
+    default_code = "payment_verification_failed"
+
+
+class PaymentProviderError(ServiceError):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Payment provider is currently unavailable."
+    default_code = "payment_provider_unavailable"
+
+
 class PermissionDeniedError(ServiceError):
     status_code = status.HTTP_403_FORBIDDEN
     default_detail = "You do not have permission to perform this action."
