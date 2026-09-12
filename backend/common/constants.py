@@ -2,18 +2,18 @@
 
 PLAN_FREE = "free"
 PLAN_PRO = "pro"
-PLAN_TEAM = "team"
+PLAN_POWER = "power"
 
 PLAN_CHOICES = [
     (PLAN_FREE, "Free"),
     (PLAN_PRO, "Pro"),
-    (PLAN_TEAM, "Team"),
+    (PLAN_POWER, "Power"),
 ]
 
 DEFAULT_PLAN_CREDITS = {
     PLAN_FREE: 200,
     PLAN_PRO: 5000,
-    PLAN_TEAM: 20000,
+    PLAN_POWER: 20000,
 }
 
 MEMBERSHIP_OWNER = "owner"

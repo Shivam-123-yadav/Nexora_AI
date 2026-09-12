@@ -2,7 +2,8 @@ export interface User {
   id: string
   name: string
   email: string
-  plan: 'Free' | 'Pro' | 'Team'
+  plan: 'Free' | 'Pro' | 'Power'
+  planId?: 'free' | 'pro' | 'power'
   credits: number
   creditLimit: number
   avatarColor: string

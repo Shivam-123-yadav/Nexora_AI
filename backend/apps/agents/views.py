@@ -1,3 +1,5 @@
+import logging
+
 import httpx
 from django.conf import settings
 from rest_framework import viewsets
@@ -34,6 +36,70 @@ class AgentViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         result = run_agent(agent, serializer.validated_data["input"])
         return Response(RunAgentResultSerializer({"result": result}).data)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def create_video(request):
+    """Proxy video generation requests to the FastAPI ai-service."""
+    prompt = (request.data.get("prompt") or "").strip()
+    if not prompt:
+        return Response({"error": "Prompt is required."}, status=400)
+
+    payload = {
+        "prompt": prompt,
+        "provider": request.data.get("provider") or None,
+        "duration_seconds": int(request.data.get("duration_seconds", 5) or 5),
+        "ratio": request.data.get("ratio") or None,
+    }
+
+    headers = {}
+    if settings.AI_SERVICE_API_KEY:
+        headers["Authorization"] = f"Bearer {settings.AI_SERVICE_API_KEY}"
+
+    try:
+        response = httpx.post(
+            f"{settings.AI_SERVICE_BASE_URL}/api/v1/video/generate",
+            json=payload,
+            headers=headers,
+            timeout=60.0,
+        )
+        response.raise_for_status()
+        return Response(response.json())
+    except httpx.ConnectError as e:
+        logger = logging.getLogger(__name__)
+        logger.error(f"AI service connection failed: {e}")
+        return Response(
+            {"error": f"AI service unavailable: {str(e)}"},
+            status=503,
+        )
+    except httpx.HTTPStatusError as e:
+        logger = logging.getLogger(__name__)
+        logger.error(f"AI service error: {e.response.status_code} {e.response.text}")
+        try:
+            payload = e.response.json()
+            error_payload = payload.get("error", {}) if isinstance(payload, dict) else {}
+            message = error_payload.get("message") or e.response.text
+            code = error_payload.get("code") or "ai_service_error"
+
+            # Surface provider-side failures as a client error instead of a raw
+            # upstream 502/501 so the frontend can show a meaningful message.
+            if e.response.status_code in {501, 502}:
+                return Response({"error": message, "code": code}, status=400)
+
+            return Response({"error": message, "code": code}, status=e.response.status_code)
+        except Exception:
+            return Response(
+                {"error": e.response.text or f"AI service error: {e.response.status_code}"},
+                status=400,
+            )
+    except Exception as e:
+        logger = logging.getLogger(__name__)
+        logger.error(f"Video generation error: {e}")
+        return Response(
+            {"error": f"Video generation error: {str(e)}"},
+            status=500,
+        )
 
 
 @api_view(["POST"])

@@ -104,7 +104,7 @@ export const plans: PlanDef[] = [
   {
     id: 'pro',
     name: 'Pro',
-    price: '₹1,499',
+    price: '₹299',
     cadence: '/ month',
     description: 'For builders who run research, code, and content through Nexora daily.',
     features: [
@@ -119,20 +119,20 @@ export const plans: PlanDef[] = [
     cta: 'Start free trial',
   },
   {
-    id: 'team',
-    name: 'Team',
-    price: '₹4,999',
+    id: 'power',
+    name: 'Power',
+    price: '₹699',
     cadence: '/ month',
-    description: 'Shared workspace, credit pools, and admin controls for a growing team.',
+    description: 'Maximum monthly capacity for teams and power users who need deeper AI throughput.',
     features: [
-      '20,000 pooled credits / month',
+      '20,000 credits / month',
       'Everything in Pro',
       'Shared projects & memory',
       'Role-based access control',
       'Usage analytics per member',
       'Dedicated support',
     ],
-    cta: 'Talk to sales',
+    cta: 'Upgrade to Power',
   },
 ]
 

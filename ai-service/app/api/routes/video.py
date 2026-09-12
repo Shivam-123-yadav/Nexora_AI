@@ -9,5 +9,10 @@ router = APIRouter(prefix="/video", tags=["video"], dependencies=[Depends(verify
 
 @router.post("/generate", response_model=VideoResponse)
 async def generate(payload: VideoGenerateRequest):
-    result = await generate_video(payload.prompt, provider=payload.provider, duration_seconds=payload.duration_seconds)
+    result = await generate_video(
+        payload.prompt,
+        provider=payload.provider,
+        duration_seconds=payload.duration_seconds,
+        ratio=payload.ratio,
+    )
     return VideoResponse(**result)
