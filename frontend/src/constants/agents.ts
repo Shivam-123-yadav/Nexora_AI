@@ -108,7 +108,7 @@ export const plans: PlanDef[] = [
     cadence: '/ month',
     description: 'For builders who run research, code, and content through Nexora daily.',
     features: [
-      '5,000 credits / month',
+      '1,000 credits / month',
       'Access to advanced models',
       'AI Council on complex tasks',
       '50 GB document storage',
@@ -125,7 +125,7 @@ export const plans: PlanDef[] = [
     cadence: '/ month',
     description: 'Maximum monthly capacity for teams and power users who need deeper AI throughput.',
     features: [
-      '20,000 credits / month',
+      '3,000 credits / month',
       'Everything in Pro',
       'Shared projects & memory',
       'Role-based access control',

@@ -7,6 +7,7 @@ import logging
 
 import httpx
 from django.conf import settings
+from common.exceptions import GenerationFailedError
 
 from .models import ChatMessage, ChatThread
 from apps.documents.models import Document
@@ -82,7 +83,7 @@ def request_ai_reply(thread: ChatThread, content: str, document: Document | None
         return reply, source
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("ai-service unreachable, using fallback reply: %s", exc)
-        return "The AI engine is currently unavailable. Please try again shortly.", None
+        raise GenerationFailedError() from exc
 
 
 def append_assistant_reply(

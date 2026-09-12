@@ -23,6 +23,12 @@ class InsufficientCreditsError(ServiceError):
     default_code = "insufficient_credits"
 
 
+class GenerationFailedError(ServiceError):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "The AI generation failed. Your credits were refunded."
+    default_code = "generation_failed"
+
+
 class PermissionDeniedError(ServiceError):
     status_code = status.HTTP_403_FORBIDDEN
     default_detail = "You do not have permission to perform this action."

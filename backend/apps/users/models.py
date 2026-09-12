@@ -4,6 +4,7 @@ import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
+from django.utils import timezone
 
 from common.constants import DEFAULT_PLAN_CREDITS, PLAN_CHOICES, PLAN_FREE
 
@@ -28,6 +29,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     plan = models.CharField(max_length=20, choices=PLAN_CHOICES, default=PLAN_FREE)
     credits = models.PositiveIntegerField(default=DEFAULT_PLAN_CREDITS[PLAN_FREE])
     credit_limit = models.PositiveIntegerField(default=DEFAULT_PLAN_CREDITS[PLAN_FREE])
+    credit_period_started_at = models.DateTimeField(default=timezone.now)
+    free_plan_claimed = models.BooleanField(default=True)
     avatar_color = models.CharField(max_length=20, default="nova")
     preferences = models.JSONField(default=dict, blank=True)
 

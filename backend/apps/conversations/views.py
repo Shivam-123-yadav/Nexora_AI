@@ -7,6 +7,8 @@ from django.utils import timezone
 from .models import ChatThread
 from .serializers import ChatMessageSerializer, ChatThreadSerializer, SendMessageSerializer
 from .services import append_assistant_reply, append_user_message
+from apps.credits.services import CreditService
+from common.exceptions import GenerationFailedError
 from apps.documents.models import Document
 from apps.projects.models import Project
 
@@ -76,7 +78,19 @@ class ChatThreadViewSet(viewsets.ModelViewSet):
             if document is None:
                 return Response({"documentId": ["Document not found."]}, status=400)
 
+        cost = CreditService.feature_cost("chat")
+        reference = f"chat:{thread.id}:{request.request_id}"
+        CreditService.deduct_credits(request.user, cost, "Chat generation", reference=reference)
         append_user_message(thread, content)
-        assistant_message = append_assistant_reply(thread, content, document=document)
+        try:
+            assistant_message = append_assistant_reply(thread, content, document=document)
+        except GenerationFailedError:
+            CreditService.refund_credits(
+                request.user,
+                cost,
+                "Refund for failed chat generation",
+                reference=f"{reference}:refund",
+            )
+            raise
         thread.save()  # bumps updated_at via auto_now
         return Response(ChatMessageSerializer(assistant_message).data, status=201)

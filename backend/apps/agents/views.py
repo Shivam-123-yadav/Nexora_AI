@@ -7,6 +7,8 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from apps.credits.services import CreditService
+from common.exceptions import GenerationFailedError
 from .models import Agent
 from .serializers import AgentSerializer, RunAgentResultSerializer, RunAgentSerializer
 from .services import run_agent
@@ -34,7 +36,20 @@ class AgentViewSet(viewsets.ModelViewSet):
         agent = self.get_object()
         serializer = RunAgentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        result = run_agent(agent, serializer.validated_data["input"])
+        feature = "image" if agent.id == "creative" else "research" if agent.id == "research" else "agents"
+        cost = CreditService.feature_cost(feature)
+        reference = f"{feature}:agent:{agent.id}:{request.request_id}"
+        CreditService.deduct_credits(request.user, cost, f"{agent.name} generation", reference=reference)
+        try:
+            result = run_agent(agent, serializer.validated_data["input"])
+        except GenerationFailedError:
+            CreditService.refund_credits(
+                request.user,
+                cost,
+                f"Refund for failed {agent.name} generation",
+                reference=f"{reference}:refund",
+            )
+            raise
         return Response(RunAgentResultSerializer({"result": result}).data)
 
 
@@ -57,6 +72,10 @@ def create_video(request):
     if settings.AI_SERVICE_API_KEY:
         headers["Authorization"] = f"Bearer {settings.AI_SERVICE_API_KEY}"
 
+    cost = CreditService.feature_cost("video")
+    reference = f"video:{request.request_id}"
+    CreditService.deduct_credits(request.user, cost, "Video generation", reference=reference)
+
     try:
         response = httpx.post(
             f"{settings.AI_SERVICE_BASE_URL}/api/v1/video/generate",
@@ -67,6 +86,7 @@ def create_video(request):
         response.raise_for_status()
         return Response(response.json())
     except httpx.ConnectError as e:
+        CreditService.refund_credits(request.user, cost, "Refund for failed video generation", reference=f"{reference}:refund")
         logger = logging.getLogger(__name__)
         logger.error(f"AI service connection failed: {e}")
         return Response(
@@ -74,6 +94,7 @@ def create_video(request):
             status=503,
         )
     except httpx.HTTPStatusError as e:
+        CreditService.refund_credits(request.user, cost, "Refund for failed video generation", reference=f"{reference}:refund")
         logger = logging.getLogger(__name__)
         logger.error(f"AI service error: {e.response.status_code} {e.response.text}")
         try:
@@ -94,6 +115,7 @@ def create_video(request):
                 status=400,
             )
     except Exception as e:
+        CreditService.refund_credits(request.user, cost, "Refund for failed video generation", reference=f"{reference}:refund")
         logger = logging.getLogger(__name__)
         logger.error(f"Video generation error: {e}")
         return Response(

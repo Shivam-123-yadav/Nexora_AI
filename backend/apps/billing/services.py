@@ -5,23 +5,20 @@ from common.constants import PLAN_FREE
 from common.exceptions import ServiceError
 
 from .models import BillingTransaction, Plan
+from apps.credits.services import CreditService
 
 
 @transaction.atomic
 def change_plan(user, plan_id: str) -> Plan:
     plan = Plan.objects.get(id=plan_id)
-    delta = plan.credit_allowance - user.credit_limit
-
-    user.plan = plan.id
-    user.credit_limit = plan.credit_allowance
-    user.credits = plan.credit_allowance
-    user.save(update_fields=["plan", "credit_limit", "credits"])
-
-    BillingTransaction.objects.create(
-        user=user,
-        description=f"Activated {plan.name} plan",
-        credits=delta,
-    )
+    if plan.id == user.plan:
+        return plan
+    if plan.id != PLAN_FREE and plan.id != user.plan:
+        raise ServiceError(
+            detail="Paid plan upgrades require a verified payment before activation.",
+            code="payment_required",
+        )
+    CreditService.activate_plan(user, plan, reference=f"manual-plan-change:{user.pk}:{plan.id}")
     log_action(user=user, action="billing.change_plan", metadata={"plan": plan.id})
     return plan
 
@@ -48,4 +45,5 @@ def get_plan_upgrade_response(user, plan: Plan):
 
 
 def record_transaction(user, description: str, credits_delta: int) -> BillingTransaction:
-    return BillingTransaction.objects.create(user=user, description=description, credits=credits_delta)
+    transaction_type = "credit" if credits_delta >= 0 else "debit"
+    return CreditService.create_transaction(user, credits_delta, description, transaction_type)

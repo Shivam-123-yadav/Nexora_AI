@@ -1,3 +1,4 @@
+from django.db.models import Case, IntegerField, When
 from rest_framework.generics import ListAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -5,9 +6,10 @@ from rest_framework.views import APIView
 
 from common.constants import PLAN_FREE
 
-from .models import BillingTransaction, Plan
+from .models import BillingTransaction, PaymentOrder, Plan
 from .serializers import BalanceSerializer, ChangePlanSerializer, PlanSerializer, TransactionSerializer
 from .services import change_plan, get_plan_upgrade_response
+from apps.credits.services import CreditService
 
 
 class BalanceView(APIView):
@@ -16,7 +18,7 @@ class BalanceView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        data = {"credits": request.user.credits, "limit": request.user.credit_limit}
+        data = CreditService.get_balance(request.user)
         return Response(BalanceSerializer(data).data)
 
 
@@ -27,7 +29,10 @@ class TransactionListView(ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return BillingTransaction.objects.filter(user=self.request.user)
+        return BillingTransaction.objects.filter(user=self.request.user).exclude(
+            reference__isnull=True,
+            description__startswith="Switched to ",
+        )
 
 
 class ChangePlanView(APIView):
@@ -68,6 +73,12 @@ class CheckoutView(APIView):
         response = get_plan_upgrade_response(request.user, plan)
 
         if response["paymentRequired"]:
+            order = PaymentOrder.objects.create(
+                user=request.user,
+                plan=plan,
+                amount_display=plan.price_display,
+                provider=response["provider"] or "razorpay",
+            )
             return Response(
                 {
                     "error": {
@@ -80,6 +91,7 @@ class CheckoutView(APIView):
                     "planId": response["planId"],
                     "planName": response["planName"],
                     "message": response["message"],
+                    "orderId": str(order.id),
                 },
                 status=402,
             )
@@ -92,6 +104,16 @@ class CheckoutView(APIView):
 class PlanListView(ListAPIView):
     """GET /api/billing/plans"""
 
-    queryset = Plan.objects.all()
     serializer_class = PlanSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Plan.objects.order_by(
+            Case(
+                When(id="free", then=1),
+                When(id="pro", then=2),
+                When(id="power", then=3),
+                default=99,
+                output_field=IntegerField(),
+            )
+        )

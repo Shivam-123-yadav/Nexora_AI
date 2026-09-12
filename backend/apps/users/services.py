@@ -1,30 +1,28 @@
-"""Business logic for user accounts: credits management, plan changes."""
-from common.exceptions import InsufficientCreditsError
+"""Compatibility wrappers for the central credit service."""
 
 from .models import User
+from apps.billing.models import Plan
+from apps.credits.services import CreditService
 
 
 def has_sufficient_credits(user: User, amount: int) -> bool:
-    return user.credits >= amount
+    return CreditService.has_enough_credits(user, amount)
 
 
 def deduct_credits(user: User, amount: int) -> User:
-    if not has_sufficient_credits(user, amount):
-        raise InsufficientCreditsError()
-    user.credits = user.credits - amount
-    user.save(update_fields=["credits"])
+    CreditService.deduct_credits(user, amount, "Credit deduction")
+    user.refresh_from_db()
     return user
 
 
 def add_credits(user: User, amount: int) -> User:
-    user.credits += amount
-    user.save(update_fields=["credits"])
+    CreditService.add_credits(user, amount, "Credit addition")
+    user.refresh_from_db()
     return user
 
 
 def apply_plan(user: User, plan: str, credit_limit: int) -> User:
-    user.plan = plan
-    user.credit_limit = credit_limit
-    user.credits = credit_limit
-    user.save(update_fields=["plan", "credit_limit", "credits"])
+    selected_plan = Plan.objects.get(id=plan)
+    CreditService.activate_plan(user, selected_plan, reference=f"compat-plan-change:{user.pk}:{plan}")
+    user.refresh_from_db()
     return user

@@ -21,6 +21,12 @@ class ApiSmokeTests(APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["credits"], 200)
 
+    def test_billing_plans_are_ordered_free_pro_power(self):
+        resp = self.client.get(reverse("billing-plans"))
+
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual([plan["id"] for plan in resp.data["results"]], ["free", "pro", "power"])
+
     def test_billing_checkout_requires_payment_for_paid_plan(self):
         resp = self.client.post(reverse("billing-checkout"), {"planId": "pro"}, format="json")
         self.assertEqual(resp.status_code, status.HTTP_402_PAYMENT_REQUIRED)

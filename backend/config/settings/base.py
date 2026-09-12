@@ -215,6 +215,13 @@ CACHES = {
 AI_SERVICE_BASE_URL = env("AI_SERVICE_BASE_URL", default="http://localhost:8001")
 AI_SERVICE_API_KEY = env("AI_SERVICE_API_KEY", default="")
 DOCUMENT_MEDIA_BASE_URL = env("DOCUMENT_MEDIA_BASE_URL", default="http://localhost:8000")
+AI_CREDIT_COSTS = {
+    "chat": env.int("CREDIT_COST_CHAT", default=10),
+    "research": env.int("CREDIT_COST_RESEARCH", default=25),
+    "image": env.int("CREDIT_COST_IMAGE", default=50),
+    "video": env.int("CREDIT_COST_VIDEO", default=100),
+    "agents": env.int("CREDIT_COST_AGENTS", default=10),
+}
 
 # ---------------------------------------------------------------------------
 # Billing

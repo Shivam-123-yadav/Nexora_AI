@@ -2,6 +2,7 @@ import logging
 
 import httpx
 from django.conf import settings
+from common.exceptions import GenerationFailedError
 
 from .models import Agent
 
@@ -21,4 +22,4 @@ def run_agent(agent: Agent, input_text: str) -> str:
         return response.json().get("result", "")
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("ai-service unreachable for agent run: %s", exc)
-        return f"'{agent.name}' is temporarily unavailable. Please try again shortly."
+        raise GenerationFailedError() from exc

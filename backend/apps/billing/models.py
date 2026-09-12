@@ -26,12 +26,33 @@ class Plan(models.Model):
 
 
 class BillingTransaction(models.Model):
-    """Matches frontend `Transaction` (services/billing.ts)."""
+    """User-facing, append-only record of every credit movement."""
+
+    TYPE_CHOICES = [
+        ("credit", "Credit"),
+        ("debit", "Debit"),
+        ("refund", "Refund"),
+        ("bonus", "Bonus"),
+        ("subscription", "Subscription"),
+    ]
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("completed", "Completed"),
+        ("failed", "Failed"),
+        ("refunded", "Refunded"),
+    ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="billing_transactions")
     description = models.CharField(max_length=255)
     credits = models.IntegerField(help_text="Negative = debit, positive = credit/top-up")
+    transaction_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default="credit")
+    balance_before = models.PositiveIntegerField(default=0)
+    balance_after = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="completed")
+    provider = models.CharField(max_length=50, blank=True, default="")
+    reference = models.CharField(max_length=255, blank=True, null=True, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -40,3 +61,28 @@ class BillingTransaction(models.Model):
 
     def __str__(self):
         return f"{self.user} {self.credits:+d} ({self.description})"
+
+
+class PaymentOrder(models.Model):
+    """Provider-neutral pending order for a future payment integration."""
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("paid", "Paid"),
+        ("failed", "Failed"),
+        ("cancelled", "Cancelled"),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payment_orders")
+    plan = models.ForeignKey(Plan, on_delete=models.PROTECT, related_name="payment_orders")
+    provider = models.CharField(max_length=50, default="razorpay")
+    amount_display = models.CharField(max_length=30)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    provider_order_id = models.CharField(max_length=255, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "billing_payment_orders"
+        ordering = ["-created_at"]
