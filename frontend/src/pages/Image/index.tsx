@@ -5,7 +5,7 @@ import {
   Maximize2, MoreHorizontal, Palette, Plus, Search, Sparkles, Upload, Wand2, X, Zap,
 } from 'lucide-react'
 import Button from '@/components/ui/Button'
-import { agentsService } from '@/services/agents'
+import { imageService, type GeneratedImage as ApiGeneratedImage } from '@/services/agents'
 import { billingService } from '@/services/billing'
 import { projectsService } from '@/services/projects'
 import { ApiError } from '@/services/api'
@@ -21,26 +21,15 @@ const modes = [
 ] as const
 
 type Mode = typeof modes[number]['id']
-type GeneratedImage = { id: string; url?: string; prompt: string; mode: Mode; createdAt: string; sourceUrl?: string }
-
-const HISTORY_KEY = 'nexora-creative-history'
 const starterPrompt = 'A sculptural desk lamp made from sea glass, photographed in a quiet brutalist studio'
 
-function extractImageUrl(result: string): string | null {
-  if (!result) return null
-
-  const trimmed = result.trim()
-  if (/^https?:\/\//i.test(trimmed) || /^data:image\//i.test(trimmed)) return trimmed
-
-  const match = trimmed.match(/https?:\/\/[^\s)>'"]+/i)
-  return match ? match[0] : null
-}
+type StudioImage = ApiGeneratedImage & { url?: string; mode: Mode; sourceUrl?: string }
 
 export default function Image() {
   const [prompt, setPrompt] = useState(starterPrompt)
   const [mode, setMode] = useState<Mode>('Product')
-  const [images, setImages] = useState<GeneratedImage[]>([])
-  const [selectedImage, setSelectedImage] = useState<GeneratedImage | null>(null)
+  const [images, setImages] = useState<StudioImage[]>([])
+  const [selectedImage, setSelectedImage] = useState<StudioImage | null>(null)
   const [sourceFile, setSourceFile] = useState<File | null>(null)
   const [sourceUrl, setSourceUrl] = useState<string | null>(null)
   const [projects, setProjects] = useState<ProjectSummary[]>([])
@@ -56,12 +45,11 @@ export default function Image() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    try { setImages(JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]') as GeneratedImage[]) } catch { setImages([]) }
+    imageService.list().then((items) => setImages(items.map((item) => ({ ...item, url: item.output_url, mode: 'Product' as Mode })))).catch(() => setImages([]))
     projectsService.list().then(setProjects).catch(() => setProjects([]))
     billingService.getBalance().then((balance) => setCredits(balance.credits)).catch(() => setCredits(null))
   }, [])
 
-  useEffect(() => { localStorage.setItem(HISTORY_KEY, JSON.stringify(images.slice(0, 24))) }, [images])
   useEffect(() => () => { if (sourceUrl) URL.revokeObjectURL(sourceUrl) }, [sourceUrl])
   const visibleImages = useMemo(() => images.filter((image) => image.prompt.toLowerCase().includes(search.toLowerCase())), [images, search])
 
@@ -93,20 +81,10 @@ export default function Image() {
     setProgress(8)
 
     try {
-      const creativePrompt = `${mode} mode. ${sourceFile ? 'Transform the supplied image with ' : ''}${trimmed}. Return a single usable image URL.`
+      const creativePrompt = `${mode} mode. ${trimmed}`
       setProgress(40)
-      const response = await agentsService.run('creative', creativePrompt)
-      const imageUrl = extractImageUrl(response.result || '')
-      if (!imageUrl) throw new Error('The image provider returned no image URLs. Check the Creative Agent provider configuration.')
-
-      const generated: GeneratedImage = {
-        id: String(crypto.randomUUID()),
-        url: imageUrl,
-        prompt: trimmed,
-        mode,
-        createdAt: new Date().toISOString(),
-        sourceUrl: sourceUrl || undefined,
-      }
+      const response = await imageService.generate(creativePrompt, projectId, crypto.randomUUID())
+      const generated: StudioImage = { ...response, url: response.output_url, mode, sourceUrl: sourceUrl || undefined }
 
       setImages((prev) => [generated, ...prev].slice(0, 24))
       setSelectedImage(generated)

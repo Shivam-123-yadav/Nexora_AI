@@ -25,6 +25,8 @@ class Document(models.Model):
     type = models.CharField(max_length=10, choices=DOCUMENT_TYPE_CHOICES)
     size_bytes = models.PositiveBigIntegerField(default=0)
     status = models.CharField(max_length=20, choices=DOCUMENT_STATUS_CHOICES, default="Processing")
+    extracted_text = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

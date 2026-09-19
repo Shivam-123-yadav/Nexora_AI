@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -192,6 +193,7 @@ SIMPLE_JWT = {
 # ---------------------------------------------------------------------------
 CORS_ALLOWED_ORIGINS = env.list("FRONTEND_ORIGIN", default=["http://localhost:5173"])
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "x-request-id")
 
 # ---------------------------------------------------------------------------
 # Celery
@@ -223,6 +225,7 @@ AI_CREDIT_COSTS = {
     "chat": env.int("CREDIT_COST_CHAT", default=10),
     "research": env.int("CREDIT_COST_RESEARCH", default=25),
     "image": env.int("CREDIT_COST_IMAGE", default=50),
+    "audio": env.int("CREDIT_COST_AUDIO", default=10),
     "video": env.int("CREDIT_COST_VIDEO", default=100),
     "agents": env.int("CREDIT_COST_AGENTS", default=10),
     "documents": env.int("CREDIT_COST_DOCUMENTS", default=0),

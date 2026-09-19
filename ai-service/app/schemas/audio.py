@@ -10,6 +10,7 @@ class SpeechRequest(BaseModel):
 class SpeechResponse(BaseModel):
     audio_url: str
     provider: str
+    model: str = "tts"
 
 
 class TranscriptionRequest(BaseModel):
@@ -20,3 +21,4 @@ class TranscriptionRequest(BaseModel):
 class TranscriptionResponse(BaseModel):
     text: str
     provider: str
+    model: str = "stt"

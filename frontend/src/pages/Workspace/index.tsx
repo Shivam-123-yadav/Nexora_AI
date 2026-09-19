@@ -287,6 +287,7 @@ export default function Workspace({ projectId }: { projectId?: string }) {
   }
 
   const activeThread = threads.find((thread) => thread.id === activeId)
+  const creditsExhausted = Boolean(user && !user.isSuperuser && user.credits <= 0)
   const setCanvasPrompt = (prompt: string) => setComposerPrompt(`${prompt} `)
 
   return (
@@ -411,7 +412,19 @@ export default function Workspace({ projectId }: { projectId?: string }) {
                 {activeId ? 'Chatting with Nexora' : 'Start a new conversation'}
               </span>
             </div>
-            {error && <p className="text-sm text-ember">{error}</p>}
+            {error && (
+              error.includes('Not enough credits') ? (
+                <div className="flex items-start gap-3 rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-ember" role="alert">
+                  <Zap size={17} className="mt-0.5 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">You’re out of credits</p>
+                    <p className="mt-1 text-xs leading-5 text-ember/80">Add credits to continue chatting with Nexora.</p>
+                    <a href="/app/billing" className="mt-2 inline-flex text-xs font-semibold underline underline-offset-2 hover:text-white">View billing</a>
+                  </div>
+                  <button type="button" onClick={() => setError(null)} className="shrink-0 text-ember/70 hover:text-ember" aria-label="Dismiss credit warning"><X size={15} /></button>
+                </div>
+              ) : <p className="text-sm text-ember">{error}</p>
+            )}
             {messagesLoading && <div className="space-y-3"><div className="h-4 w-2/5 animate-pulse rounded bg-white/10" /><div className="h-20 w-4/5 animate-pulse rounded-2xl bg-white/5" /></div>}
             {!messagesLoading && messages.length === 0 && <IntelligenceCanvas onPrompt={setCanvasPrompt} projectName={project?.name} documents={contextDocuments.length} agents={contextAgents.length} />}
             {messages.map((m) => (
@@ -458,7 +471,21 @@ export default function Workspace({ projectId }: { projectId?: string }) {
           </div>
         </div>
         {/* Context bar is currently hidden. */}
-        <Composer projectId={projectId} onSend={handleSend} initialPrompt={composerPrompt} disabled={sending} />
+        {creditsExhausted && <CreditWarning />}
+        <Composer projectId={projectId} onSend={handleSend} initialPrompt={composerPrompt} disabled={sending || creditsExhausted} />
+      </div>
+    </div>
+  )
+}
+
+function CreditWarning() {
+  return (
+    <div className="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-3xl items-start gap-3 rounded-xl border border-ember/30 bg-ember/10 px-4 py-3 text-sm text-ember" role="alert">
+      <Zap size={17} className="mt-0.5 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="font-medium">You’re out of credits</p>
+        <p className="mt-1 text-xs leading-5 text-ember/80">Add credits to continue chatting with Nexora.</p>
+        <a href="/app/billing" className="mt-2 inline-flex text-xs font-semibold underline underline-offset-2 hover:text-white">View billing</a>
       </div>
     </div>
   )

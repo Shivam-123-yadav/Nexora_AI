@@ -17,3 +17,4 @@ class ImageEditRequest(BaseModel):
 class ImageResponse(BaseModel):
     urls: list[str]
     provider: str
+    model: str

@@ -1,5 +1,6 @@
 from unittest.mock import Mock, patch
 
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.conversations.models import ChatThread
@@ -8,6 +9,7 @@ from apps.users.models import User
 from apps.conversations.services import request_ai_reply
 
 
+@pytest.mark.django_db
 @patch("apps.conversations.services.httpx.post")
 def test_request_ai_reply_indexes_document_before_asking(mock_post):
     user = User.objects.create_user(email="docchat@example.com", password="supersecret1", name="Doc Chat")

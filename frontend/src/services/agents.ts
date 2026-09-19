@@ -9,3 +9,27 @@ export const agentsService = {
   run: (agentId: string, input: string) =>
     apiRequest<{ result: string }>(`/agents/${agentId}/run`, { method: 'POST', body: JSON.stringify({ input }) }),
 }
+
+export type GeneratedImage = {
+  id: string
+  projectId?: string | null
+  prompt: string
+  provider: string
+  model: string
+  status: 'queued' | 'processing' | 'completed' | 'failed'
+  output_url: string
+  error_message: string
+  request_id: string
+  cost_credits: number
+  createdAt: string
+}
+
+export const imageService = {
+  list: (projectId?: string) => apiRequest<GeneratedImage[]>(`/images${projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''}`),
+  generate: (prompt: string, projectId?: string, requestId?: string) =>
+    apiRequest<GeneratedImage>('/images', {
+      method: 'POST',
+      headers: requestId ? { 'X-Request-ID': requestId } : undefined,
+      body: JSON.stringify({ prompt, projectId }),
+    }),
+}

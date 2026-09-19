@@ -5,8 +5,8 @@ rest of the pipeline knows which agent(s) and how much model power to use.
 from dataclasses import dataclass
 
 KEYWORD_TASK_TYPES = {
-    "research": ["research", "find out", "look up", "latest news", "sources"],
-    "coding": ["code", "function", "bug", "debug", "refactor", "script"],
+    "research": ["research", "find out", "look up", "latest news", "sources", "summarize"],
+    "coding": ["code", "function", "bug", "debug", "refactor", "script", "optimize"],
     "documents": ["document", "pdf", "this file", "summarize the file"],
     "creative": ["image", "picture", "draw", "logo", "illustration"],
     "data": ["csv", "spreadsheet", "chart", "analyze the data", "sql"],

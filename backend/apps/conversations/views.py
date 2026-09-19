@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from .models import ChatThread
 from .serializers import ChatMessageSerializer, ChatThreadSerializer, SendMessageSerializer
-from .services import append_assistant_reply, append_user_message
+from .services import append_assistant_reply, append_user_message, recent_chat_history
 from apps.credits.services import CreditService
 from common.exceptions import GenerationFailedError
 from apps.documents.models import Document
@@ -81,9 +81,18 @@ class ChatThreadViewSet(viewsets.ModelViewSet):
         cost = CreditService.feature_cost("chat")
         reference = f"chat:{thread.id}:{request.request_id}"
         CreditService.deduct_credits(request.user, cost, "Chat generation", reference=reference)
+        history = recent_chat_history(thread)
         append_user_message(thread, content)
         try:
-            assistant_message = append_assistant_reply(thread, content, document=document)
+            assistant_message = append_assistant_reply(
+                thread,
+                content,
+                document=document,
+                user=request.user,
+                request_id=request.request_id,
+                cost_credits=cost,
+                history=history,
+            )
         except GenerationFailedError:
             CreditService.refund_credits(
                 request.user,

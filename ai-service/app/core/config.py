@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     DEFAULT_LLM_PROVIDER: str = "gemini"
     DEFAULT_LLM_MODEL: str = "gemini-2.0-flash"
     DEFAULT_IMAGE_PROVIDER: str = "openai"
-    DEFAULT_AUDIO_PROVIDER: str = "openai"
+    DEFAULT_AUDIO_PROVIDER: str = "elevenlabs"
     DEFAULT_VIDEO_PROVIDER: str = "replicate"
     DEFAULT_SEARCH_PROVIDER: str = "tavily"
     DEFAULT_EMBEDDINGS_PROVIDER: str = "openai"

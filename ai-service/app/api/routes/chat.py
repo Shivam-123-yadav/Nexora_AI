@@ -10,7 +10,12 @@ router = APIRouter(prefix="/chat", tags=["chat"], dependencies=[Depends(verify_i
 @router.post("", response_model=ChatResponse)
 async def chat(payload: ChatRequest):
     """Called by Django's apps.conversations.services.request_ai_reply."""
-    result = await handle_chat(payload.thread_id, payload.message, payload.project_instructions)
+    result = await handle_chat(
+        payload.thread_id,
+        payload.message,
+        payload.project_instructions,
+        history=payload.history,
+    )
     return ChatResponse(
         reply=result["reply"],
         provider=result.get("provider", "unknown"),
