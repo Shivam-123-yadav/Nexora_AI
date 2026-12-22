@@ -1,216 +1,225 @@
 # Nexora AI
 
-Nexora AI ek multi-model AI orchestration platform ka foundation hai, jahan ek hi workspace se user research, coding, writing, documents, aur agent-based workflows ko handle kar sakta hai, bina model ka explicit choice kiye.
+Nexora AI is a modular, multi-service AI platform designed to bring chat, document intelligence, research, coding, media generation, agents, and workflow automation into one workspace.
 
-Project ka core vision yeh hai:
-- user ko model/provider ka pata nahi lagna chahiye
-- system khud decide karega ki kis task ke liye konsa agent aur model best hai
-- simple tasks fast models se chale, complex tasks strong reasoning stack se
-- multi-step workflows aur specialist agents ek hi product me integrate ho
+The system separates its responsibilities across a React frontend, a Django REST API, and a FastAPI AI orchestration service. This architecture enables provider-independent routing, specialized agents, and independent scaling of each application layer.
 
----
+## Key Features
 
-## Current Verified Status
+- AI chat workspace with conversation history
+- Document ingestion, retrieval, and question answering
+- Research and coding assistance
+- Image, audio, and video generation integrations
+- Multi-provider model routing and fallback support
+- Specialized agent and workflow foundations
+- JWT-based authentication
+- Projects, organizations, billing, usage, notifications, and audit modules
+- REST API documented by Django and FastAPI
 
-Following checks were run and verified:
+## Architecture
 
-- Frontend production build passes successfully
-- AI service Python source compiles successfully
-- Django backend is not yet runnable in this environment because required dependency is missing (`django-environ`)
+```text
+React/Vite Frontend
+        |
+        | HTTP / JWT
+        v
+Django REST API
+        |
+        | Internal API
+        v
+FastAPI AI Service
+        |
+        v
+AI, Search, Media, and Embedding Providers
+```
 
-### Verified working foundation
-- Frontend app builds successfully
-- AI service code structure is present and compiles
-- multi-provider architecture exists in the AI layer
-- orchestrator + router + agent registry exists
-- project structure is organized into frontend, backend, and AI service modules
+| Component | Technology | Responsibility |
+|---|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS | User interface and API integration |
+| Backend | Django, Django REST Framework, JWT | Authentication, persistence, authorization, and AI-service proxy |
+| AI Service | FastAPI, Pydantic, HTTPX | Routing, orchestration, RAG, agents, and provider execution |
+| Data | PostgreSQL or SQLite | Application data and document metadata |
+| Cache and Jobs | Redis, Celery | Caching, background tasks, and scheduled work |
 
-### Not yet verified as working end-to-end
-- Django backend boot sequence
-- full auth flow
-- all API connections between frontend and backend
-- real model execution against provider APIs
-- end-to-end chat → backend → AI service → reply flow
-- production workflow execution
-- media generation flow
+## Project Structure
 
----
+```text
+Nexora_AI/
+├── frontend/       # React and TypeScript web application
+├── backend/        # Django REST API and application services
+├── ai-service/     # FastAPI orchestration and provider integrations
+└── report.md       # Detailed project implementation report
+```
 
-## What is already implemented
+## Prerequisites
 
-### 1. Frontend UI foundation
-The frontend app is scaffolded and builds successfully.
+- Python 3.10 or newer
+- Node.js 18 or newer
+- npm
+- Redis for optional caching and Celery features
+- PostgreSQL for a production database
 
-Implemented areas include:
-- marketing landing pages
-- app shell and sidebar structure
-- workspace/chat frames
-- documents page
-- research page
-- coding page
-- agents and workflows page concepts
-- model selector UI
+## Local Development
 
-Files include:
-- frontend/src/app/router/AppRouter.tsx
-- frontend/src/pages/
-- frontend/src/components/
-- frontend/src/constants/
+### 1. Clone the Repository
 
-### 2. AI orchestration architecture
-The AI service has the actual orchestration backbone.
+```bash
+git clone https://github.com/Shivam-123-yadav/Nexora_AI.git
+cd Nexora_AI
+```
 
-Implemented areas include:
-- multi-provider registry
-- provider router and fallback logic
-- model selection based on task complexity
-- orchestrator pipeline
-- specialist agent registry
-- research/coding/document/planning/critic flows structure
-- provider category support for LLM, image, audio, video, search, embeddings
+### 2. Start the AI Service
 
-Key files:
-- ai-service/app/main.py
-- ai-service/app/router/model_router.py
-- ai-service/app/router/provider_router.py
-- ai-service/app/orchestrator/orchestrator.py
-- ai-service/app/agents/manager.py
-- ai-service/app/providers/registry.py
+```bash
+cd ai-service
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-### 3. Backend platform scaffold
-The Django backend has the application-layer structure ready.
+Create `ai-service/.env` and add the provider credentials you intend to use:
 
-Implemented areas include:
-- auth/users app structure
-- organizations, projects, conversations, documents
-- agents/workflows metadata layer
-- billing/credits/subscription scaffolding
-- general app organization for the product ecosystem
+```dotenv
+ENV=development
+DEBUG=true
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:8000
+INTERNAL_API_KEY=replace-with-a-secure-key
+DEFAULT_LLM_PROVIDER=gemini
+DEFAULT_LLM_MODEL=gemini-2.0-flash
 
-Key files:
-- backend/config/
-- backend/apps/
-- backend/common/
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+GEMINI_API_KEY=
+STABILITY_API_KEY=
+REPLICATE_API_KEY=
+FAL_API_KEY=
+RUNWAY_API_KEY=
+TAVILY_API_KEY=
+```
 
----
+Start the service:
 
-## What is still pending
+```bash
+uvicorn app.main:app --reload --port 8001
+```
 
-The following work is still required before the product is genuinely complete.
+The health endpoint will be available at `http://localhost:8001/health`.
 
-### A. Full environment/app startup
-- install missing backend dependencies
-- configure environment variables
-- run Django migrations and app startup successfully
-- verify backend boots without errors
+### 3. Start the Django Backend
 
-### B. Real API integration
-- connect frontend to Django API
-- connect Django to AI service
-- verify message flow end-to-end
-- test chat threads and document routing
+Open a new terminal:
 
-### C. Real task routing
-- research route to research agent
-- coding route to coding agent
-- doc Q&A route to document agent
-- creative tasks to image/audio/video providers
-- complex tasks to planner + validator + critic flow
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-### D. Production-quality orchestration
-- task analysis and complexity classification
-- reliable multi-step plan execution
-- validation and retry logic
-- output synthesis and critique loop
-- provider health checks and fallback behavior
+Create `backend/.env`:
 
-### E. Media and documents
-- real document ingestion and retrieval
-- semantic Q&A over uploaded files
-- media generation requests and output review
-- citations and source tracking
+```dotenv
+SECRET_KEY=replace-with-a-secure-secret
+DEBUG=true
+ALLOWED_HOSTS=localhost,127.0.0.1
+FRONTEND_ORIGIN=http://localhost:5173
 
-### F. Reliability and productization
-- usage/cost tracking
-- error handling
-- rate limiting
-- retries/timeouts
-- logging and observability
-- security hardening
-- UI polish and final product flows
+AI_SERVICE_BASE_URL=http://localhost:8001
+AI_SERVICE_API_KEY=replace-with-a-secure-key
 
----
+# Optional PostgreSQL configuration
+DB_NAME=nexora_ai
+DB_USER=nexora
+DB_PASSWORD=nexora
+DB_HOST=localhost
+DB_PORT=5432
+```
 
-## Recommended project order
+Development settings use SQLite unless the PostgreSQL override is enabled. Initialize and start Django:
 
-### Phase 1 — Make the stack actually run
-1. install backend dependencies
-2. configure environment values
-3. run Django migrations and app startup
-4. confirm backend boot passes
-5. confirm frontend still builds
-6. confirm AI service runs via FastAPI
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-### Phase 2 — Connect frontend to backend
-1. auth flow
-2. chat thread creation
-3. sending prompt to backend
-4. backend calling AI service
-5. response back to frontend
+The API and Django admin will be available at:
 
-### Phase 3 — Complete orchestration flow
-1. classify user task
-2. choose correct specialist agent
-3. choose model/provider automatically
-4. run planner/executor/validator pipeline
-5. return final answer
+- API: `http://localhost:8000/api/`
+- Admin: `http://localhost:8000/admin/`
 
-### Phase 4 — Add real domain features
-1. research flow
-2. document Q&A
-3. coding agent execution
-4. image/audio/video generation
-5. workflow chaining
+### 4. Start the Frontend
 
-### Phase 5 — Production polish
-1. provider health/fallback
-2. logs + cost tracking
-3. observability
-4. safety and retries
-5. user experience finishing
+Open a third terminal:
 
----
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-## Real conclusion
+The frontend will be available at `http://localhost:5173`.
 
-This project already has the right architecture and the core AI orchestration idea in place.
+To explicitly configure the backend URL, create `frontend/.env`:
 
-What is working now:
-- frontend build succeeds
-- AI service source compiles
-- project structure and orchestration foundation exist
+```dotenv
+VITE_API_BASE_URL=http://localhost:8000/api
+```
 
-What is not yet working end-to-end:
-- backend startup
-- API integration
-- full agent execution flow
-- real model/provider runtime behavior
+## Optional Celery Workers
 
-So the project is best described as:
-- strong architecture foundation
-- partially implemented MVP scaffold
-- not complete end-to-end production system yet
+Document processing and workflow tasks can be processed with Celery:
 
----
+```bash
+cd backend
+celery -A config worker -l info
+celery -A config beat -l info
+```
 
-## Next immediate milestone
+Redis must be running and `CELERY_BROKER_URL` and `CELERY_RESULT_BACKEND` must be configured.
 
-The next goal should be only this:
+## Verification
 
-Make the stack runnable end-to-end with one simple chat flow:
+Build the frontend:
 
-frontend -> Django backend -> AI service -> model router -> orchestrator -> response
+```bash
+cd frontend
+npm run build
+```
 
-Once that works, add all other features on top of it.
+Compile the AI service:
 
-This is the correct next milestone because the rest of the product depends on a reliable execution chain.
+```bash
+cd ai-service
+python -m compileall app
+```
+
+Run Django checks and tests:
+
+```bash
+cd backend
+python manage.py check
+python manage.py test
+pytest
+```
+
+## Current Status
+
+The repository contains a functional frontend foundation, a structured Django application, and a modular FastAPI AI orchestration layer.
+
+Current areas include:
+
+- React pages and application shell
+- Django authentication and core product data models
+- FastAPI provider, router, orchestrator, agent, RAG, and service modules
+- Frontend, backend, and AI-service integration interfaces
+
+End-to-end production readiness still depends on environment configuration, live provider credentials, database setup, and integration testing across all services.
+
+## API Documentation
+
+With `DEBUG=true`, the FastAPI service exposes interactive API documentation at:
+
+- Swagger UI: `http://localhost:8001/docs`
+- OpenAPI schema: `http://localhost:8001/openapi.json`
+- Health check: `http://localhost:8001/health`
