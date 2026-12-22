@@ -4,6 +4,9 @@ Nexora AI is a modular, multi-service AI platform designed to bring chat, docume
 
 The system separates its responsibilities across a React frontend, a Django REST API, and a FastAPI AI orchestration service. This architecture enables provider-independent routing, specialized agents, and independent scaling of each application layer.
 
+<img width="1917" height="975" alt="image" src="https://github.com/user-attachments/assets/1e093397-71c5-4f71-bf21-1d99871bbf6f" />
+
+
 ## Key Features
 
 - AI chat workspace with conversation history
@@ -15,6 +18,12 @@ The system separates its responsibilities across a React frontend, a Django REST
 - JWT-based authentication
 - Projects, organizations, billing, usage, notifications, and audit modules
 - REST API documented by Django and FastAPI
+
+<img width="1917" height="965" alt="image" src="https://github.com/user-attachments/assets/7fe42598-3cc7-4cdc-a727-5bda783999a9" />
+
+<img width="1917" height="981" alt="image" src="https://github.com/user-attachments/assets/b442c339-fb00-4637-bd80-f57bbd7291d6" />
+
+<img width="1917" height="968" alt="image" src="https://github.com/user-attachments/assets/30486011-2c9b-4708-aab7-963b3474209d" />
 
 ## Architecture
 
